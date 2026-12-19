@@ -5,12 +5,14 @@ Description: WarmLink winter supply coordination demo API
 Globals:
   Function:
     Runtime: nodejs22.x
-    Timeout: 15
+    Timeout: 20
     MemorySize: 256
     Environment:
       Variables:
         TABLE_NAME: !Ref WarmLinkTable
         SEED_DEMO_DATA: 'true'
+        BEDROCK_REGION: us-east-1
+        BEDROCK_MODEL_ID: amazon.nova-micro-v1:0
 
 Resources:
   WarmLinkApi:
@@ -38,6 +40,13 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref WarmLinkTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0
+                - arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0
       Events:
         ApiProxy:
           Type: HttpApi

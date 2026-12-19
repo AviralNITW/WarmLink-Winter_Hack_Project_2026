@@ -20,6 +20,7 @@
         <div class="season-label"><span class="pulse"></span> <span data-i18n="seasonLabel">WINTER RESPONSE</span> <span class="season-year">2026</span></div>
         <nav class="nav-list" aria-label="Main navigation">
           <button class="nav-item active" data-view="overview" title="Overview"><span class="nav-icon">◫</span> <span class="nav-text" data-i18n="navOverview">Overview</span></button>
+          <button class="nav-item" data-view="planner" title="Allocation Planner & Simulator"><span class="nav-icon">✦</span> <span class="nav-text" data-i18n="navPlanner">AI Planner</span></button>
           <button class="nav-item" data-view="supplies" title="Supply room"><span class="nav-icon">▧</span> <span class="nav-text" data-i18n="navSupplies">Supply room</span></button>
           <button class="nav-item" data-view="needs" title="Community needs"><span class="nav-icon">♡</span> <span class="nav-text" data-i18n="navNeeds">Community needs</span></button>
           <button class="nav-item" data-view="deliveries" title="Deliveries"><span class="nav-icon">↗</span> <span class="nav-text" data-i18n="navDeliveries">Deliveries</span> <span class="nav-count" id="delivery-nav-count">0</span></button>
@@ -76,21 +77,51 @@
           <button id="banner-dismiss" type="button" aria-label="Dismiss">×</button>
         </div>
 
-        <section class="quick-paste-card" aria-label="Quick paste WhatsApp message">
+        <section class="quick-paste-card" aria-label="AI Request Intelligence">
           <div class="qp-head">
             <div>
-              <span class="section-kicker" data-i18n="qpKicker">QUICK PASTE · WHATSAPP → WARMLINK</span>
-              <p class="qp-sub" data-i18n="qpSub">Paste a raw English or Hinglish message to auto-fill a supply or need form (fast deterministic parser — review before saving).</p>
+              <div class="qp-title-row">
+                <span class="section-kicker" data-i18n="qpKicker">AI REQUEST INTELLIGENCE · AMAZON BEDROCK + FALLBACK</span>
+                <span class="mode-pill hidden" id="ai-mode-badge"></span>
+              </div>
+              <p class="qp-sub" data-i18n="qpSub">Paste a Hindi, Hinglish, or English request. AI extracts fields, flags missing info, and asks clarifications before you save.</p>
             </div>
             <div class="qp-samples">
-              <button class="sample-chip" type="button" data-sample="need" data-i18n="sampleNeed">Try need sample</button>
+              <button class="sample-chip" type="button" data-sample="hindiNeed" data-i18n="sampleNeed">Try Hindi request</button>
+              <button class="sample-chip" type="button" data-sample="missingQty">Try missing qty</button>
               <button class="sample-chip" type="button" data-sample="supply" data-i18n="sampleSupply">Try supply sample</button>
             </div>
           </div>
           <form class="qp-form" id="quick-paste-form">
-            <input id="quick-paste-input" type="text" maxlength="220" placeholder='e.g. "North Campus mein 10 blankets chahiye urgent aaj raat"' aria-label="Paste WhatsApp message" />
-            <button class="qp-submit" type="submit" data-i18n="parseFill">Parse &amp; Fill →</button>
+            <input id="quick-paste-input" type="text" maxlength="320" placeholder='e.g. "Bhai Old Town mein 18 blankets chahiye, 6 bachche bhi hain, aaj raat tak arrange ho sakta hai?"' aria-label="Paste Hindi or English request" />
+            <button class="qp-submit" id="quick-paste-btn" type="submit" data-i18n="parseFill">Interpret with AI →</button>
           </form>
+
+          <div class="ai-review hidden" id="ai-review-panel">
+            <div class="ai-review-head">
+              <div>
+                <strong data-i18n="reviewTitle">Review extracted details before posting</strong>
+                <span id="ai-review-meta"></span>
+              </div>
+              <button class="text-link-btn" id="ai-review-close" type="button">Dismiss</button>
+            </div>
+            <div class="ai-flags hidden" id="ai-flags-box"></div>
+            <form class="ai-review-grid" id="ai-review-form">
+              <label>Type<select name="kind" id="rev-kind"><option value="need">Community Need</option><option value="supply">Supply Bundle</option></select></label>
+              <label id="rev-name-wrap">Group / Shelter<input name="name" id="rev-name" maxlength="60" placeholder="e.g. Old Town Shelter" /></label>
+              <label id="rev-cond-wrap" class="hidden">Condition<select name="condition" id="rev-condition"><option value="New">New</option><option value="Gently used">Gently used</option></select></label>
+              <label>Item<select name="category" id="rev-category"><option value="Blankets">Blankets</option><option value="Warm jackets">Warm jackets</option><option value="Thermal wear">Thermal wear</option><option value="Winter kits">Winter kits</option></select></label>
+              <label>Quantity<input name="quantity" id="rev-quantity" type="number" min="1" max="100" placeholder="Confirm qty" /></label>
+              <label>Area (general)<input name="area" id="rev-area" maxlength="60" placeholder="Confirm area" /></label>
+              <label>Size<select name="sizeGroup" id="rev-size"><option value="Any">Any</option><option value="Adult">Adult</option><option value="Child">Child</option><option value="Infant">Infant</option></select></label>
+              <label id="rev-prio-wrap">Priority<select name="priority" id="rev-priority"><option value="Normal">Normal</option><option value="High">High</option><option value="Urgent">Urgent</option></select></label>
+              <label id="rev-due-wrap">Deadline<select name="neededBy" id="rev-due"><option value="Today">Today</option><option value="Tomorrow">Tomorrow</option><option value="This week">This week</option><option value="Dec 22">Dec 22</option></select></label>
+              <div class="ai-review-actions">
+                <span class="form-error" id="rev-error" role="alert"></span>
+                <button class="primary-button small-btn" id="rev-save-btn" type="submit">Confirm &amp; Save to DynamoDB →</button>
+              </div>
+            </form>
+          </div>
         </section>
 
         <section class="stat-grid" aria-label="Community impact">
@@ -121,6 +152,45 @@
               </select>
             </div>
             <div class="area-balance hidden" id="area-balance" aria-label="Area supply and need balance"></div>
+            <div class="planner-workspace hidden" id="planner-workspace">
+              <div class="planner-explain-box" id="planner-explain-box">
+                <div class="planner-explain-head">
+                  <div>
+                    <strong data-i18n="planSummaryTitle">Allocation Rationale</strong>
+                    <span class="mode-pill" id="plan-explain-badge">Deterministic</span>
+                  </div>
+                  <button class="secondary-button small-btn" id="explain-bedrock-btn" type="button" data-i18n="explainAiBtn">Explain with Bedrock AI</button>
+                </div>
+                <p id="planner-explain-text">Calculating deterministic allocation plan across open needs…</p>
+              </div>
+              <div class="planner-list" id="planner-list"></div>
+
+              <div class="simulator-card" id="impact-simulator">
+                <div class="sim-head">
+                  <div>
+                    <span class="sim-badge" data-i18n="simBadge">PROJECTED SIMULATION · NOT SAVED TO DYNAMODB</span>
+                    <h3 data-i18n="simTitle">Impact Simulator — What if more supplies arrive?</h3>
+                  </div>
+                  <div class="sim-controls-inline">
+                    <select id="sim-category" aria-label="Simulated category">
+                      <option value="Blankets">Blankets</option>
+                      <option value="Warm jackets">Warm jackets</option>
+                      <option value="Thermal wear">Thermal wear</option>
+                      <option value="Winter kits">Winter kits</option>
+                    </select>
+                    <select id="sim-area" aria-label="Simulated area">
+                      <option value="All">All areas</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="sim-slider-row">
+                  <label for="sim-slider"><span data-i18n="simWhatIf">What if</span> <strong id="sim-qty-label">+20</strong> <span id="sim-cat-label">blankets</span> <span data-i18n="simArrive">arrive?</span></label>
+                  <input id="sim-slider" type="range" min="0" max="50" step="1" value="20" />
+                </div>
+                <div class="sim-metrics" id="sim-metrics"></div>
+                <div class="sim-deltas" id="sim-deltas"></div>
+              </div>
+            </div>
             <div class="needs-list" id="needs-list"></div>
             <div class="list-footer hidden" id="list-footer">
               <button class="text-button" id="toggle-show-all" type="button">Show all</button>
@@ -141,7 +211,7 @@
                 <div class="match-avatars"><span>✿</span><span>⌂</span></div>
                 <div><strong id="match-count">—</strong><span data-i18n="matchReady">ready-to-claim connections</span></div>
               </div>
-              <button class="match-button" data-go="supplies" type="button"><span data-i18n="exploreMatches">Explore supply room</span> <span>→</span></button>
+              <button class="match-button" data-go="planner" type="button"><span data-i18n="openPlanner">Open AI Allocation Planner</span> <span>→</span></button>
               <button class="race-trigger-button" id="open-race-modal" type="button"><span data-i18n="raceBtn">⚡ Test double-claim protection</span> <span>→</span></button>
               <div class="match-decoration deco-one"></div>
               <div class="match-decoration deco-two"></div>

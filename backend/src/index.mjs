@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const bedrockRegion = process.env.BEDROCK_REGION || 'us-east-1';
+const bedrockModelId = process.env.BEDROCK_MODEL_ID || 'amazon.nova-micro-v1:0';
+const bedrock = new BedrockRuntimeClient({ region: bedrockRegion });
+
 const tableName = process.env.TABLE_NAME;
 const region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'unknown';
 const iso = () => new Date().toISOString();
@@ -20,10 +25,19 @@ const parseBody = event => {
   catch { throw Object.assign(new Error('Request body must be valid JSON.'), { statusCode: 400 }); }
 };
 const getPath = event => event.rawPath || event.path || '/';
+
+const ALLOWED_CATEGORIES = new Set(['Blankets', 'Warm jackets', 'Thermal wear', 'Winter kits']);
 const ALLOWED_SIZES = new Set(['Any', 'Adult', 'Child', 'Infant']);
 const ALLOWED_PRIORITIES = new Set(['Normal', 'High', 'Urgent']);
+const ALLOWED_DEADLINES = new Set(['Today', 'Tomorrow', 'This week', 'Dec 22']);
+const PRIORITY_RANK = { Urgent: 0, High: 1, Normal: 2 };
+const DEADLINE_RANK = { Today: 0, Tomorrow: 1, 'This week': 2, 'Dec 22': 3 };
 
 function safeId(value) { return String(value ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80); }
+function normalizeCategory(value) {
+  const c = cleanText(value, 50);
+  return ALLOWED_CATEGORIES.has(c) ? c : 'Blankets';
+}
 function normalizeSize(value) {
   const cleaned = cleanText(value || 'Any', 30);
   return ALLOWED_SIZES.has(cleaned) ? cleaned : 'Any';
@@ -91,7 +105,7 @@ async function fetchSnapshot() {
   const [supplies, needs, deliveries] = await Promise.all([
     listPartition('SUPPLY', 'S#'), listPartition('NEED', 'N#'), listPartition('DELIVERY', 'D#')
   ]);
-  return { supplies, needs, deliveries, meta: { service: 'warmlink-api', region, timestamp: iso() } };
+  return { supplies, needs, deliveries, meta: { service: 'warmlink-api', region, bedrockModelId, bedrockRegion, timestamp: iso() } };
 }
 
 async function dashboard() {
@@ -100,7 +114,318 @@ async function dashboard() {
 }
 
 async function health() {
-  return response(200, { ok: true, service: 'warmlink-api', region, timestamp: iso() });
+  return response(200, { ok: true, service: 'warmlink-api', region, bedrockModelId, bedrockRegion, timestamp: iso() });
+}
+
+// Deterministic fallback parser — never invents quantities or areas
+function deterministicInterpret(rawText) {
+  const text = cleanText(rawText, 400);
+  const low = text.toLowerCase();
+  const supplyCue = /\b(have|available|donating|donate|giving|extra|spare|offering|bundle|de rahe|hai mere|available hai)\b/.test(low);
+  const needCue = /\b(need|needed|needs|chahiye|chahie|require|required|looking for|shortage|shelter|urgent|lagengi|lagenge|arrange)\b/.test(low);
+  const kind = needCue && !supplyCue ? 'need' : supplyCue && !needCue ? 'supply' : (low.includes('chahiye') || low.includes('need') || low.includes('arrange') ? 'need' : 'supply');
+
+  let category = null;
+  if (/(jacket|coat|hoodie|blazer)/.test(low)) category = 'Warm jackets';
+  else if (/(thermal|inner|warmer|sweater|woollen|woolen)/.test(low)) category = 'Thermal wear';
+  else if (/(kit|glove|cap|muffler|sock|beanie|winter kit)/.test(low)) category = 'Winter kits';
+  else if (/(blanket|kambal|razai|quilt|shawl)/.test(low)) category = 'Blankets';
+
+  const numbers = [...text.matchAll(/\b([1-9]\d?|100)\b/g)].map(m => Number(m[1]));
+  const quantity = numbers.length ? numbers[0] : null;
+
+  let priority = 'Normal';
+  if (/(urgent|asap|turant|emergency|tonight|aaj raat|freezing|immediately)/.test(low)) priority = 'Urgent';
+  else if (/(high|soon|jaldi|tomorrow|kal|priority)/.test(low)) priority = 'High';
+
+  let neededBy = 'Tomorrow';
+  if (/(tonight|aaj|today|turant|immediately)/.test(low)) neededBy = 'Today';
+  else if (/(tomorrow|kal)/.test(low)) neededBy = 'Tomorrow';
+  else if (/(week|hafte|weekend)/.test(low)) neededBy = 'This week';
+
+  let sizeGroup = 'Any';
+  if (/(infant|baby|newborn|toddler)/.test(low)) sizeGroup = 'Infant';
+  else if (/(child|kid|kids|bachh|bachch|children|boy|girl)/.test(low)) sizeGroup = 'Child';
+  else if (/(adult|men|women|gents|ladies|bade)/.test(low)) sizeGroup = 'Adult';
+
+  let area = null;
+  const knownAreas = ['North Campus', 'Riverside', 'Old Town', 'East Market', 'South Gate', 'Central Station', 'City Center'];
+  const knownHit = knownAreas.find(a => low.includes(a.toLowerCase()));
+  if (knownHit) {
+    area = knownHit;
+  } else {
+    const m = text.match(/\b(?:in|at|near|from)\s+([A-Za-z][A-Za-z\s]{2,26})/i) || text.match(/([A-Za-z][A-Za-z\s]{2,24})\s+(?:mein|me|ke paas)\b/i);
+    if (m) {
+      const cleaned = m[1].replace(/\b(bhai|ji|urgent|today|tomorrow|tonight|aaj|kal|please|pls|for|need|have|blankets|jackets|thermal|kits|adult|child|new|gently|used)\b.*/i, '').trim();
+      if (cleaned.length >= 3) area = cleaned.replace(/\b\w/g, c => c.toUpperCase()).slice(0, 40);
+    }
+  }
+
+  const missingFields = [];
+  if (!category) missingFields.push('category');
+  if (quantity === null) missingFields.push('quantity');
+  if (!area) missingFields.push('area');
+
+  const clarifications = [];
+  if (numbers.length > 1 && /(bach|child|kid|adult|family|log)/.test(low)) {
+    clarifications.push(`Are the ${numbers[1]} mentioned (e.g. children) included inside the ${numbers[0]} items, or needed in addition?`);
+  }
+  if (quantity === null) clarifications.push('Quantity was not specified in the message — confirm exact count before posting.');
+  if (!area) clarifications.push('General neighborhood/area is missing — add an area (no home address).');
+
+  return {
+    kind,
+    name: area ? `${area} Community Request` : null,
+    category: category || 'Blankets',
+    quantity,
+    area,
+    sizeGroup,
+    priority,
+    neededBy,
+    condition: /(used|old|second hand|pre-loved|puran|gently)/.test(low) ? 'Gently used' : 'New',
+    missingFields,
+    clarifications
+  };
+}
+
+function sanitizeExtracted(raw, fallback) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const kind = obj.kind === 'supply' ? 'supply' : obj.kind === 'need' ? 'need' : fallback.kind;
+  const qtyNum = obj.quantity === null || obj.quantity === undefined || obj.quantity === '' ? null : Number(obj.quantity);
+  const quantity = qtyNum !== null && Number.isInteger(qtyNum) && qtyNum >= 1 && qtyNum <= 100 ? qtyNum : null;
+  const area = obj.area && cleanText(obj.area, 60) && !/^(unknown|missing|n\/a|none)$/i.test(cleanText(obj.area, 60))
+    ? cleanText(obj.area, 60)
+    : null;
+  const name = obj.name && cleanText(obj.name, 60) && !/^(unknown|missing|n\/a|none)$/i.test(cleanText(obj.name, 60))
+    ? cleanText(obj.name, 60)
+    : (area ? `${area} Community Request` : null);
+  const category = ALLOWED_CATEGORIES.has(obj.category) ? obj.category : fallback.category;
+  const sizeGroup = ALLOWED_SIZES.has(obj.sizeGroup) ? obj.sizeGroup : fallback.sizeGroup;
+  const priority = ALLOWED_PRIORITIES.has(obj.priority) ? obj.priority : fallback.priority;
+  const neededBy = ALLOWED_DEADLINES.has(obj.neededBy) ? obj.neededBy : fallback.neededBy;
+  const condition = obj.condition === 'Gently used' ? 'Gently used' : 'New';
+  const missingFields = Array.isArray(obj.missingFields) ? obj.missingFields.map(x => cleanText(x, 30)).filter(Boolean).slice(0, 6) : [];
+  if (quantity === null && !missingFields.includes('quantity')) missingFields.push('quantity');
+  if (!area && !missingFields.includes('area')) missingFields.push('area');
+  const clarifications = Array.isArray(obj.clarifications) ? obj.clarifications.map(x => cleanText(x, 180)).filter(Boolean).slice(0, 4) : [];
+  return { kind, name, category, quantity, area, sizeGroup, priority, neededBy, condition, missingFields, clarifications };
+}
+
+async function interpretRequest(input) {
+  const message = cleanText(input.message, 400);
+  const lang = input.lang === 'hi' ? 'hi' : 'en';
+  if (!message || message.length < 3) {
+    return response(400, { message: 'Enter a short English, Hindi, or Hinglish message to interpret.' });
+  }
+  const fallback = deterministicInterpret(message);
+  const started = Date.now();
+  const prompt = [
+    'You extract structured winter relief coordination requests from English, Hindi, or Hinglish WhatsApp-style messages.',
+    'STRICT RULES:',
+    '1. NEVER invent or guess a missing quantity or area. If quantity is not explicitly stated, set quantity to null and include "quantity" in missingFields.',
+    '2. If area/location is not explicitly stated, set area to null and include "area" in missingFields.',
+    '3. If the message mentions two numbers or an ambiguity (e.g. "18 blankets chahiye, 6 bachche bhi hain"), add a concise clarification question in clarifications (e.g. "Are the 6 children included in the 18 blankets, or are 6 child-sized blankets needed in addition?").',
+    `4. Write clarifications in ${lang === 'hi' ? 'simple Hindi (Devanagari or Hinglish)' : 'clear English'}.`,
+    '5. Allowed categories: "Blankets", "Warm jackets", "Thermal wear", "Winter kits".',
+    '6. Allowed sizeGroup: "Any", "Adult", "Child", "Infant". Allowed priority: "Normal", "High", "Urgent". Allowed neededBy: "Today", "Tomorrow", "This week", "Dec 22". Allowed condition: "New", "Gently used".',
+    'Return ONLY valid JSON matching: {"kind":"need"|"supply","name":string|null,"category":string,"quantity":number|null,"area":string|null,"sizeGroup":string,"priority":string,"neededBy":string,"condition":string,"missingFields":string[],"clarifications":string[]}.',
+    `Message: ${JSON.stringify(message)}`
+  ].join('\n');
+
+  try {
+    const out = await bedrock.send(new ConverseCommand({
+      modelId: bedrockModelId,
+      messages: [{ role: 'user', content: [{ text: prompt }] }],
+      inferenceConfig: { maxTokens: 320, temperature: 0 }
+    }));
+    const rawText = out.output?.message?.content?.[0]?.text || '';
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('Bedrock response did not contain JSON.');
+    const parsed = JSON.parse(jsonMatch[0]);
+    const extracted = sanitizeExtracted(parsed, fallback);
+    const latencyMs = Date.now() - started;
+    logEvent('REQUEST_INTERPRETED_BEDROCK', { latencyMs, kind: extracted.kind, category: extracted.category, missingCount: extracted.missingFields.length });
+    return response(200, { mode: 'bedrock', model: bedrockModelId, region: bedrockRegion, latencyMs, extracted });
+  } catch (error) {
+    const latencyMs = Date.now() - started;
+    logEvent('REQUEST_INTERPRETED_FALLBACK', { latencyMs, reason: error.message });
+    return response(200, { mode: 'deterministic-fallback', reason: error.message, latencyMs, extracted: fallback });
+  }
+}
+
+function computeAllocationPlan(supplies, needs, sim = {}) {
+  const extraQty = Number.isInteger(Number(sim.extraQuantity)) ? Math.max(0, Math.min(100, Number(sim.extraQuantity))) : 0;
+  const extraCategory = sim.extraCategory && ALLOWED_CATEGORIES.has(sim.extraCategory) ? sim.extraCategory : 'Blankets';
+  const extraArea = cleanText(sim.extraArea || 'All', 60) || 'All';
+
+  const pool = supplies
+    .map(s => ({
+      id: s.id,
+      category: s.category,
+      area: s.area,
+      sizeGroup: s.sizeGroup || 'Any',
+      condition: s.condition || 'New',
+      remaining: Math.max(0, Number(s.quantity) - Number(s.reserved || 0)),
+      simulated: false
+    }))
+    .filter(s => s.remaining > 0);
+
+  if (extraQty > 0) {
+    pool.push({
+      id: 'sim-incoming',
+      category: extraCategory,
+      area: extraArea === 'All' ? 'Incoming Stock' : extraArea,
+      sizeGroup: 'Any',
+      condition: 'New',
+      remaining: extraQty,
+      simulated: true
+    });
+  }
+
+  const openNeeds = needs
+    .map(n => ({ ...n, remainingNeed: Math.max(0, Number(n.quantity) - Number(n.fulfilled || 0)) }))
+    .filter(n => n.remainingNeed > 0)
+    .sort((a, b) =>
+      (PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3) ||
+      (DEADLINE_RANK[a.neededBy] ?? 4) - (DEADLINE_RANK[b.neededBy] ?? 4) ||
+      a.remainingNeed - b.remainingNeed
+    );
+
+  const rows = [];
+  let totalNeeded = 0;
+  let totalSuggested = 0;
+  let simulatedFulfilled = 0;
+
+  for (const n of openNeeds) {
+    totalNeeded += n.remainingNeed;
+    let left = n.remainingNeed;
+    const allocations = [];
+
+    const candidates = pool
+      .filter(s =>
+        s.remaining > 0 &&
+        s.category === n.category &&
+        (!n.sizeGroup || n.sizeGroup === 'Any' || !s.sizeGroup || s.sizeGroup === 'Any' || s.sizeGroup === n.sizeGroup)
+      )
+      .sort((a, b) => {
+        const areaScoreA = (a.area === n.area || (a.simulated && extraArea === 'All')) ? 1 : 0;
+        const areaScoreB = (b.area === n.area || (b.simulated && extraArea === 'All')) ? 1 : 0;
+        return Number(a.simulated) - Number(b.simulated) || areaScoreB - areaScoreA || (b.sizeGroup === n.sizeGroup ? 1 : 0) - (a.sizeGroup === n.sizeGroup ? 1 : 0) || b.remaining - a.remaining;
+      });
+
+    for (const s of candidates) {
+      if (left <= 0) break;
+      const take = Math.min(left, s.remaining);
+      if (take <= 0) continue;
+      s.remaining -= take;
+      left -= take;
+      totalSuggested += take;
+      if (s.simulated) simulatedFulfilled += take;
+      allocations.push({
+        supplyId: s.id,
+        supplyArea: s.area,
+        qty: take,
+        simulated: s.simulated,
+        reason: s.simulated
+          ? `Projected from +${extraQty} simulated ${extraCategory.toLowerCase()}`
+          : (s.area === n.area ? `Same area (${s.area})` : `Cross-area (${s.area} → ${n.area})`)
+      });
+    }
+
+    const suggestedTotal = allocations.reduce((sum, a) => sum + a.qty, 0);
+    const reasonParts = [`${n.priority} priority`, `by ${n.neededBy || 'Tomorrow'}`];
+    if (allocations.length) reasonParts.push(allocations[0].reason);
+    else reasonParts.push('No compatible stock left');
+
+    rows.push({
+      needId: n.id,
+      name: n.name,
+      category: n.category,
+      area: n.area,
+      sizeGroup: n.sizeGroup || 'Any',
+      priority: n.priority,
+      neededBy: n.neededBy || 'Tomorrow',
+      remainingNeed: n.remainingNeed,
+      suggestedTotal,
+      unmetAfterPlan: Math.max(0, n.remainingNeed - suggestedTotal),
+      allocations,
+      reasonSummary: reasonParts.join(' · ')
+    });
+  }
+
+  const areaShortages = {};
+  for (const r of rows) {
+    if (r.unmetAfterPlan > 0) areaShortages[r.area] = (areaShortages[r.area] || 0) + r.unmetAfterPlan;
+  }
+
+  return {
+    rows,
+    summary: {
+      totalAvailable: supplies.reduce((sum, s) => sum + Math.max(0, Number(s.quantity) - Number(s.reserved || 0)), 0) + extraQty,
+      totalNeeded,
+      totalSuggested,
+      unmetTotal: Math.max(0, totalNeeded - totalSuggested),
+      simulatedFulfilled,
+      needsFullyCovered: rows.filter(r => r.unmetAfterPlan === 0).length,
+      needsPartiallyCovered: rows.filter(r => r.suggestedTotal > 0 && r.unmetAfterPlan > 0).length,
+      needsUnmet: rows.filter(r => r.suggestedTotal === 0).length,
+      unmetByArea: Object.entries(areaShortages).map(([area, shortage]) => ({ area, shortage }))
+    }
+  };
+}
+
+async function planAllocations(input) {
+  await seedDemoData();
+  const snapshot = await fetchSnapshot();
+  const lang = input.lang === 'hi' ? 'hi' : 'en';
+  const sim = input.simulation || {};
+  const baseline = computeAllocationPlan(snapshot.supplies, snapshot.needs, {});
+  const hasSim = Number(sim.extraQuantity || 0) > 0;
+  const projected = hasSim ? computeAllocationPlan(snapshot.supplies, snapshot.needs, sim) : baseline;
+
+  let explanation = '';
+  let explanationMode = 'deterministic';
+  const topCovered = projected.rows.filter(r => r.suggestedTotal > 0).slice(0, 3).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category})`).join(', ');
+
+  if (input.explain) {
+    try {
+      const prompt = `In 2 short, practical sentences (${lang === 'hi' ? 'simple Hindi/Hinglish' : 'clear English'}), explain this winter relief allocation plan to a coordinator. Available stock: ${projected.summary.totalAvailable}, total needed: ${projected.summary.totalNeeded}, allocated: ${projected.summary.totalSuggested}, remaining shortage: ${projected.summary.unmetTotal}. Top allocations: ${topCovered || 'none'}. Mention urgency/deadline prioritization and note that coordinators can adjust before claiming.`;
+      const out = await bedrock.send(new ConverseCommand({
+        modelId: bedrockModelId,
+        messages: [{ role: 'user', content: [{ text: prompt }] }],
+        inferenceConfig: { maxTokens: 160, temperature: 0.2 }
+      }));
+      const txt = cleanText(out.output?.message?.content?.[0]?.text || '', 420);
+      if (txt) {
+        explanation = txt;
+        explanationMode = 'bedrock';
+      }
+    } catch (error) {
+      logEvent('PLAN_EXPLAIN_FALLBACK', { reason: error.message });
+    }
+  }
+
+  if (!explanation) {
+    explanation = lang === 'hi'
+      ? `प्राथमिकता (Urgent → High → Normal) और समयसीमा के आधार पर ${projected.summary.totalSuggested} आइटम आवंटित करने का सुझाव है (${projected.summary.unmetTotal} की कमी शेष है)। आप क्लेम करने से पहले संख्या बदल सकते हैं।`
+      : `Deterministic plan allocates ${projected.summary.totalSuggested} of ${projected.summary.totalNeeded} needed items by urgency, deadline, and area compatibility (${projected.summary.unmetTotal} remaining shortage). Adjust quantities below before reserving via Claim.`;
+  }
+
+  logEvent('ALLOCATION_PLAN_GENERATED', {
+    totalNeeded: projected.summary.totalNeeded,
+    totalSuggested: projected.summary.totalSuggested,
+    hasSim,
+    explanationMode
+  });
+
+  return response(200, {
+    baseline,
+    projected,
+    hasSimulation: hasSim,
+    explanation,
+    explanationMode,
+    model: explanationMode === 'bedrock' ? bedrockModelId : null
+  });
 }
 
 async function createSupply(input) {
@@ -112,7 +437,7 @@ async function createSupply(input) {
   }
   const item = supplyItem({
     id: randomUUID(),
-    category,
+    category: normalizeCategory(category),
     quantity,
     reserved: 0,
     condition: input.condition === 'New' ? 'New' : 'Gently used',
@@ -123,7 +448,7 @@ async function createSupply(input) {
     createdAt: iso()
   });
   await client.send(new PutCommand({ TableName: tableName, Item: item }));
-  logEvent('SUPPLY_CREATED', { supplyId: item.id, category, quantity, area });
+  logEvent('SUPPLY_CREATED', { supplyId: item.id, category: item.category, quantity, area });
   return dashboard();
 }
 
@@ -140,7 +465,7 @@ async function createNeed(input) {
   const item = needItem({
     id: randomUUID(),
     name,
-    category,
+    category: normalizeCategory(category),
     quantity,
     fulfilled: 0,
     area,
@@ -152,7 +477,7 @@ async function createNeed(input) {
     createdAt: iso()
   });
   await client.send(new PutCommand({ TableName: tableName, Item: item }));
-  logEvent('NEED_CREATED', { needId: item.id, category, quantity, priority, area });
+  logEvent('NEED_CREATED', { needId: item.id, category: item.category, quantity, priority, area });
   return dashboard();
 }
 
@@ -380,6 +705,8 @@ export const handler = async event => {
     const path = getPath(event).replace(/\/$/, '') || '/';
     if (method === 'GET' && path.endsWith('/health')) return await health();
     if (method === 'GET' && path.endsWith('/dashboard')) return await dashboard();
+    if (method === 'POST' && path.endsWith('/interpret')) return await interpretRequest(parseBody(event));
+    if (method === 'POST' && path.endsWith('/plan')) return await planAllocations(parseBody(event));
     if (method === 'POST' && path.endsWith('/supplies')) return await createSupply(parseBody(event));
     if (method === 'POST' && path.endsWith('/needs')) return await createNeed(parseBody(event));
     if (method === 'POST' && path.endsWith('/claim')) return await claim(parseBody(event));

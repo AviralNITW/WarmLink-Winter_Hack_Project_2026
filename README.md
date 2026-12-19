@@ -32,16 +32,18 @@ Implemented and deployed AWS architecture (`ap-south-1`):
 
 ```mermaid
 flowchart LR
-    U["Volunteer / Shelter / Donor<br/>(Mobile & Desktop Web App)"] -->|"HTTPS (Static Hosting)"| UI["WarmLink Frontend<br/>(HTML / CSS / JS)"]
+    U["Volunteer / Shelter / Donor<br/>(Mobile & Desktop Web App)"] -->|"HTTPS (GitHub Pages)"| UI["WarmLink Frontend<br/>(HTML / CSS / JS)"]
     UI -->|"REST JSON + CORS"| APIGW["Amazon API Gateway<br/>HTTP API (Throttled)"]
     APIGW --> LMB["AWS Lambda<br/>Node.js 22"]
+    LMB -->|"ConverseCommand +<br/>Deterministic Fallback"| BRK["Amazon Bedrock<br/>(Nova Micro · us-east-1)"]
     LMB -->|"TransactWriteCommand<br/>(200 OK vs 409 Conflict)"| DDB["Amazon DynamoDB<br/>On-Demand + SSE"]
     LMB --> CW["Amazon CloudWatch Logs<br/>Structured Telemetry"]
 ```
 
-- **HTML, CSS, and JavaScript** — responsive web interface with `EN | हिं` toggle, deterministic WhatsApp/Hinglish **Quick Paste** parser, ranked match scoring, **Claim Modal**, and a live **Double-Claim Race Test**
-- **Amazon API Gateway HTTP API** — throttled API routes (`GET /health`, `GET /dashboard`, `POST /supplies`, `POST /needs`, `POST /claim`, `POST /status`, `POST /cancel`)
-- **AWS Lambda (Node.js 22)** — input validation, supply/need creation, delivery timeline tracking (`RESERVED` → `IN_TRANSIT` → `DELIVERED` / `CANCELLED`), and structured JSON telemetry
+- **HTML, CSS, and JavaScript** — responsive web interface with `EN | हिं` toggle, **AI Request Intelligence** (with human review + clarification flags), **Smart Allocation Planner**, **Impact Simulator** ("What if +X blankets arrive?"), **Claim Modal**, and a live **Double-Claim Race Test**
+- **Amazon API Gateway HTTP API** — throttled API routes (`GET /health`, `GET /dashboard`, `POST /interpret`, `POST /plan`, `POST /supplies`, `POST /needs`, `POST /claim`, `POST /status`, `POST /cancel`)
+- **AWS Lambda (Node.js 22)** — input validation, deterministic allocation math, delivery timeline tracking (`RESERVED` → `IN_TRANSIT` → `DELIVERED` / `CANCELLED`), and structured JSON telemetry
+- **Amazon Bedrock (with deterministic fallback)** — extracts structured fields and clarification questions from Hindi/Hinglish/English requests without inventing missing quantities, and explains allocation plans in English or Hindi (clearly labelled `Bedrock` vs `Deterministic Fallback`)
 - **Amazon DynamoDB** — demo supplies, needs, and delivery records with `TransactWriteCommand` atomic claim enforcement and cancellation rollback
 - **AWS SAM / CloudFormation** — infrastructure template in `backend/template.yaml`
 
@@ -123,7 +125,7 @@ Reload the app and confirm the header says **AWS connected**. The backend create
 
 - **License:** [MIT License](LICENSE)
 - **AI coding tools:** OpenAI Codex and Google Antigravity
-- **Fonts & SDKs:** Google Fonts (`DM Sans` and `Manrope`, with sans-serif fallbacks) and `@aws-sdk/client-dynamodb` / `@aws-sdk/lib-dynamodb`. No external datasets or third-party image assets are used.
+- **Fonts & SDKs:** Google Fonts (`DM Sans` and `Manrope`, with sans-serif fallbacks), `@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`, and `@aws-sdk/client-bedrock-runtime`. No external datasets or third-party image assets are used.
 
 ## Hackathon submission
 

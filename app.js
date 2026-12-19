@@ -9,14 +9,19 @@
 
   const I18N = {
     en: {
-      seasonLabel: "WINTER RESPONSE", navOverview: "Overview", navSupplies: "Supply room", navNeeds: "Community needs", navDeliveries: "Deliveries",
+      seasonLabel: "WINTER RESPONSE", navOverview: "Overview", navPlanner: "AI Planner", navSupplies: "Supply room", navNeeds: "Community needs", navDeliveries: "Deliveries",
       noteTitle: "A little warmth goes far.", noteBody: "Every bundle is one less cold night.", teamSub: "Winter Hacks 2026",
       workspace: "Workspace", notifTitle: "Recent updates", refresh: "Refresh", howAwsWorks: "How AWS works",
       heroGreeting: "Good evening, team", heroSub: "Turn messy chats into atomic, double-claim-proof winter deliveries.",
       postNeed: "Post a need", listSupply: "List a supply bundle",
-      qpKicker: "QUICK PASTE · WHATSAPP → WARMLINK",
-      qpSub: "Paste a raw English or Hinglish message to auto-fill a supply or need form (fast deterministic parser — review before saving).",
-      sampleNeed: "Try need sample", sampleSupply: "Try supply sample", parseFill: "Parse & Fill →",
+      qpKicker: "AI REQUEST INTELLIGENCE · AMAZON BEDROCK + FALLBACK",
+      qpSub: "Paste a Hindi, Hinglish, or English request. AI extracts fields, flags missing info, and asks clarifications before you save.",
+      sampleNeed: "Try Hindi request", sampleSupply: "Try supply sample", parseFill: "Interpret with AI →",
+      reviewTitle: "Review extracted details before posting",
+      planSummaryTitle: "Allocation Rationale", explainAiBtn: "Explain with Bedrock AI",
+      simBadge: "PROJECTED SIMULATION · NOT SAVED TO DYNAMODB",
+      simTitle: "Impact Simulator — What if more supplies arrive?",
+      simWhatIf: "What if", simArrive: "arrive?", openPlanner: "Open AI Allocation Planner",
       statSuppliesLabel: "SUPPLY BUNDLES", statSuppliesFoot: "available to match",
       statNeedsLabel: "OPEN NEEDS", statNeedsFoot: "across the neighborhood",
       statMovingLabel: "DELIVERIES MOVING", statMovingFoot: "volunteers on the way",
@@ -38,19 +43,24 @@
       awsKicker: "AWS ARCHITECTURE & LIVE PROOF", awsTitle: "How WarmLink stops double-claiming",
       awsIntro: "Two volunteers cannot reserve the same bundle — enforced atomically inside Amazon DynamoDB.",
       raceTitle: "⚡ Live Double-Claim Race Test", runRace: "Run race test",
-      viewTitles: { overview: "Overview", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" },
-      panelTitles: { overview: "Needs near you", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" },
-      panelKickers: { overview: "WHERE WARMTH IS NEEDED", supplies: "WINTER ESSENTIALS AVAILABLE", needs: "COMMUNITY REQUESTS", deliveries: "VOLUNTEER DELIVERY BOARD" }
+      viewTitles: { overview: "Overview", planner: "AI Planner & Simulator", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" },
+      panelTitles: { overview: "Needs near you", planner: "Smart Allocation Planner", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" },
+      panelKickers: { overview: "WHERE WARMTH IS NEEDED", planner: "DETERMINISTIC ALLOCATION + IMPACT SIMULATOR", supplies: "WINTER ESSENTIALS AVAILABLE", needs: "COMMUNITY REQUESTS", deliveries: "VOLUNTEER DELIVERY BOARD" }
     },
     hi: {
-      seasonLabel: "शीतकालीन सहायता", navOverview: "सारांश", navSupplies: "सप्लाई रूम", navNeeds: "ज़रूरतें", navDeliveries: "डिलीवरी",
+      seasonLabel: "शीतकालीन सहायता", navOverview: "सारांश", navPlanner: "AI प्लानर", navSupplies: "सप्लाई रूम", navNeeds: "ज़रूरतें", navDeliveries: "डिलीवरी",
       noteTitle: "थोड़ी गर्माहट, बड़ा सहारा।", noteBody: "हर बंडल किसी की ठंडी रात आसान बनाता है।", teamSub: "विंटर हैक्स 2026",
       workspace: "वर्कस्पेस", notifTitle: "ताज़ा अपडेट", refresh: "रिफ्रेश", howAwsWorks: "AWS कैसे काम करता है",
       heroGreeting: "नमस्ते टीम", heroSub: "बिखरे WhatsApp संदेशों से डबल-क्लेम-प्रूफ विंटर डिलीवरी तक।",
       postNeed: "ज़रूरत लिखें", listSupply: "बंडल जोड़ें",
-      qpKicker: "क्विक पेस्ट · WHATSAPP → WARMLINK",
-      qpSub: "कोई भी हिंदी/अंग्रेज़ी संदेश पेस्ट करें और फ़ॉर्म अपने-आप भरें (तेज़ नियम-आधारित पार्सर)।",
-      sampleNeed: "ज़रूरत उदाहरण", sampleSupply: "बंडल उदाहरण", parseFill: "पार्स करें →",
+      qpKicker: "AI अनुरोध समझ · AMAZON BEDROCK + FALLBACK",
+      qpSub: "हिंदी, हिंग्लिश या अंग्रेज़ी संदेश पेस्ट करें। AI जानकारी निकालेगा, कमियाँ दिखाएगा और आपसे कन्फ़र्म कराएगा।",
+      sampleNeed: "हिंदी अनुरोध उदाहरण", sampleSupply: "बंडल उदाहरण", parseFill: "AI से समझें →",
+      reviewTitle: "सेव करने से पहले निकाली गई जानकारी जांचें",
+      planSummaryTitle: "आवंटन का कारण", explainAiBtn: "Bedrock AI से समझाएं",
+      simBadge: "अनुमानित सिमुलेशन · DynamoDB में सेव नहीं",
+      simTitle: "इम्पैक्ट सिमुलेटर — अगर और सप्लाई आए तो?",
+      simWhatIf: "अगर", simArrive: "और आएं?", openPlanner: "AI आवंटन प्लानर खोलें",
       statSuppliesLabel: "उपलब्ध बंडल", statSuppliesFoot: "मिलान के लिए तैयार",
       statNeedsLabel: "खुली ज़रूरतें", statNeedsFoot: "आस-पास के इलाके",
       statMovingLabel: "रास्ते में डिलीवरी", statMovingFoot: "वॉलंटियर निकल चुके",
@@ -72,9 +82,9 @@
       awsKicker: "AWS आर्किटेक्चर और लाइव प्रूफ", awsTitle: "WarmLink डबल-क्लेम कैसे रोकता है",
       awsIntro: "दो वॉलंटियर एक ही बंडल को एक साथ रिज़र्व नहीं कर सकते — DynamoDB में सुरक्षित।",
       raceTitle: "⚡ लाइव डबल-क्लेम रेस टेस्ट", runRace: "रेस टेस्ट चलाएं",
-      viewTitles: { overview: "सारांश", supplies: "सप्लाई रूम", needs: "ज़रूरतें", deliveries: "डिलीवरी" },
-      panelTitles: { overview: "आपके पास की ज़रूरतें", supplies: "सप्लाई रूम", needs: "सभी ज़रूरतें", deliveries: "डिलीवरी" },
-      panelKickers: { overview: "जहाँ गर्माहट चाहिए", supplies: "उपलब्ध विंटर बंडल", needs: "सामुदायिक अनुरोध", deliveries: "वॉलंटियर डिलीवरी बोर्ड" }
+      viewTitles: { overview: "सारांश", planner: "AI प्लानर और सिमुलेटर", supplies: "सप्लाई रूम", needs: "ज़रूरतें", deliveries: "डिलीवरी" },
+      panelTitles: { overview: "आपके पास की ज़रूरतें", planner: "स्मार्ट आवंटन प्लानर", supplies: "सप्लाई रूम", needs: "सभी ज़रूरतें", deliveries: "डिलीवरी" },
+      panelKickers: { overview: "जहाँ गर्माहट चाहिए", planner: "प्राथमिकता आवंटन + इम्पैक्ट सिमुलेटर", supplies: "उपलब्ध विंटर बंडल", needs: "सामुदायिक अनुरोध", deliveries: "वॉलंटियर डिलीवरी बोर्ड" }
     }
   };
 
@@ -231,6 +241,13 @@
     sel.innerHTML = `<option value="all">${lang === "hi" ? "सभी इलाके" : "All areas"}</option>` + areas.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
     sel.value = areas.includes(prev) ? prev : "all";
     currentArea = sel.value;
+
+    const simSel = $("#sim-area");
+    if (simSel) {
+      const prevSim = simSel.value || "All";
+      simSel.innerHTML = `<option value="All">${lang === "hi" ? "सभी इलाके" : "All areas"}</option>` + areas.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+      simSel.value = areas.includes(prevSim) ? prevSim : "All";
+    }
   }
 
   function renderTimeline(d) {
@@ -286,10 +303,137 @@
     box.innerHTML = chips.join("");
   }
 
+  const DEADLINE_RANK = { Today: 0, Tomorrow: 1, "This week": 2, "Dec 22": 3 };
+  function computePlanClient(sim = {}) {
+    const extraQty = Math.max(0, Math.min(100, Number(sim.extraQuantity || 0)));
+    const extraCategory = sim.extraCategory || "Blankets";
+    const extraArea = sim.extraArea || "All";
+    const pool = state.supplies
+      .map((s) => ({ id: s.id, category: s.category, area: s.area, sizeGroup: s.sizeGroup || "Any", remaining: available(s), simulated: false }))
+      .filter((s) => s.remaining > 0);
+    if (extraQty > 0) {
+      pool.push({ id: "sim-incoming", category: extraCategory, area: extraArea === "All" ? "Incoming Stock" : extraArea, sizeGroup: "Any", remaining: extraQty, simulated: true });
+    }
+    const openNeeds = state.needs
+      .map((n) => ({ ...n, remainingNeed: openNeed(n) }))
+      .filter((n) => n.remainingNeed > 0)
+      .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority) || (DEADLINE_RANK[a.neededBy] ?? 4) - (DEADLINE_RANK[b.neededBy] ?? 4) || a.remainingNeed - b.remainingNeed);
+
+    const rows = [];
+    let totalNeeded = 0, totalSuggested = 0, simulatedFulfilled = 0;
+    for (const n of openNeeds) {
+      totalNeeded += n.remainingNeed;
+      let left = n.remainingNeed;
+      const allocations = [];
+      const candidates = pool
+        .filter((s) => s.remaining > 0 && s.category === n.category && (!n.sizeGroup || n.sizeGroup === "Any" || !s.sizeGroup || s.sizeGroup === "Any" || s.sizeGroup === n.sizeGroup))
+        .sort((a, b) => {
+          const areaA = (a.area === n.area || (a.simulated && extraArea === "All")) ? 1 : 0;
+          const areaB = (b.area === n.area || (b.simulated && extraArea === "All")) ? 1 : 0;
+          return Number(a.simulated) - Number(b.simulated) || areaB - areaA || (b.sizeGroup === n.sizeGroup ? 1 : 0) - (a.sizeGroup === n.sizeGroup ? 1 : 0) || b.remaining - a.remaining;
+        });
+      for (const s of candidates) {
+        if (left <= 0) break;
+        const take = Math.min(left, s.remaining);
+        if (take <= 0) continue;
+        s.remaining -= take;
+        left -= take;
+        totalSuggested += take;
+        if (s.simulated) simulatedFulfilled += take;
+        allocations.push({ supplyId: s.id, supplyArea: s.area, qty: take, simulated: s.simulated, reason: s.simulated ? `+${extraQty} simulated ${extraCategory.toLowerCase()}` : (s.area === n.area ? `Same area (${s.area})` : `Cross-area (${s.area} → ${n.area})`) });
+      }
+      const suggestedTotal = allocations.reduce((sum, a) => sum + a.qty, 0);
+      const reasonParts = [`${n.priority} priority`, `by ${n.neededBy || "Tomorrow"}`, allocations.length ? allocations[0].reason : "No compatible stock left"];
+      rows.push({ needId: n.id, name: n.name, category: n.category, area: n.area, priority: n.priority, neededBy: n.neededBy || "Tomorrow", remainingNeed: n.remainingNeed, suggestedTotal, unmetAfterPlan: Math.max(0, n.remainingNeed - suggestedTotal), allocations, reasonSummary: reasonParts.join(" · ") });
+    }
+    const unmetAreas = [...new Set(rows.filter((r) => r.unmetAfterPlan > 0).map((r) => r.area))];
+    return {
+      rows,
+      summary: {
+        totalAvailable: state.supplies.reduce((sum, s) => sum + available(s), 0) + extraQty,
+        totalNeeded,
+        totalSuggested,
+        unmetTotal: Math.max(0, totalNeeded - totalSuggested),
+        simulatedFulfilled,
+        unmetAreas
+      }
+    };
+  }
+
+  function renderSimulator() {
+    const slider = $("#sim-slider");
+    const catSel = $("#sim-category");
+    const areaSel = $("#sim-area");
+    if (!slider || !catSel || !areaSel) return;
+    const extraQuantity = Number(slider.value || 0);
+    const extraCategory = catSel.value;
+    const extraArea = areaSel.value;
+    $("#sim-qty-label").textContent = `+${extraQuantity}`;
+    $("#sim-cat-label").textContent = extraCategory.toLowerCase();
+
+    const base = computePlanClient({});
+    const proj = computePlanClient({ extraQuantity, extraCategory, extraArea });
+    const gained = Math.max(0, proj.summary.totalSuggested - base.summary.totalSuggested);
+
+    $("#sim-metrics").innerHTML = `
+      <div class="sim-metric gain"><span>Additional fulfilled</span><strong>+${gained} items</strong></div>
+      <div class="sim-metric"><span>Remaining shortage</span><strong>${proj.summary.unmetTotal} items</strong></div>
+      <div class="sim-metric"><span>Areas still unmet</span><strong>${proj.summary.unmetAreas.length ? esc(proj.summary.unmetAreas.join(", ")) : "None (all met!)"}</strong></div>
+    `;
+
+    const deltas = proj.rows.map((pr) => {
+      const br = base.rows.find((x) => x.needId === pr.needId);
+      const before = br ? br.suggestedTotal : 0;
+      const diff = pr.suggestedTotal - before;
+      return `<div class="sim-delta-row">
+        <span><strong>${esc(pr.name)}</strong> (${esc(pr.area)} · ${esc(pr.category)})</span>
+        <span>${before} → <strong>${pr.suggestedTotal}</strong> / ${pr.remainingNeed} ${diff > 0 ? `<span class="sim-delta-pill">+${diff}</span>` : ""}</span>
+      </div>`;
+    });
+    $("#sim-deltas").innerHTML = deltas.length ? deltas.join("") : `<div class="empty-state">No open needs to simulate right now.</div>`;
+  }
+
+  function renderPlannerView() {
+    const base = computePlanClient({});
+    const explainText = $("#planner-explain-text");
+    if (explainText && !explainText.dataset.custom) {
+      explainText.textContent = lang === "hi"
+        ? `प्राथमिकता (Urgent → High → Normal) और समयसीमा के आधार पर ${base.summary.totalSuggested} / ${base.summary.totalNeeded} आइटम आवंटित किए जा रहे हैं (${base.summary.unmetTotal} की कमी शेष)। क्लेम करने से पहले आप संख्या बदल सकते हैं।`
+        : `Allocating ${base.summary.totalSuggested} of ${base.summary.totalNeeded} needed items by urgency, deadline, and compatibility (${base.summary.unmetTotal} remaining shortage). Adjust quantities below before reserving via Claim.`;
+    }
+    const list = $("#planner-list");
+    list.innerHTML = base.rows.length ? base.rows.map((r) => {
+      const firstAlloc = r.allocations[0];
+      const maxClaim = firstAlloc ? Math.min(r.remainingNeed, available(state.supplies.find((s) => s.id === firstAlloc.supplyId) || { quantity: 0 })) : 0;
+      return `<div class="plan-row">
+        <div>
+          <div class="plan-row-title">${esc(r.name)} <span class="priority ${r.priority === "Normal" ? "low" : r.priority === "High" ? "high" : ""}">● ${esc(r.priority)}</span></div>
+          <div class="plan-row-meta">${esc(r.category)} · ${esc(r.area)} · Needed: <strong>${r.remainingNeed}</strong> · Suggested: <strong>${r.suggestedTotal}</strong> · by ${esc(r.neededBy)}</div>
+          <div class="plan-row-reason">✳ ${esc(r.reasonSummary)}</div>
+        </div>
+        <div class="plan-row-controls">
+          ${firstAlloc ? `<input class="plan-qty-input" type="number" min="1" max="${maxClaim}" value="${Math.min(firstAlloc.qty, maxClaim)}" data-plan-qty="${esc(r.needId)}" aria-label="Adjust suggested quantity for ${esc(r.name)}" />
+          <button class="row-action" type="button" data-plan-claim="${esc(r.needId)}" data-plan-supply="${esc(firstAlloc.supplyId)}">Claim →</button>` : `<span class="condition-label">No stock</span>`}
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty-state">All open needs are fulfilled!</div>`;
+    renderSimulator();
+  }
+
   function renderMainList() {
     const footer = $("#list-footer");
     footer.classList.add("hidden");
     renderAreaBalance();
+    const plannerBox = $("#planner-workspace");
+    const needsListBox = $("#needs-list");
+    if (currentView === "planner") {
+      plannerBox.classList.remove("hidden");
+      needsListBox.classList.add("hidden");
+      renderPlannerView();
+      return;
+    }
+    plannerBox.classList.add("hidden");
+    needsListBox.classList.remove("hidden");
 
     if (currentView === "supplies") {
       let supplies = [...state.supplies];
@@ -408,12 +552,12 @@
     $("#delivery-nav-count").textContent = moving;
 
     $$(".filter-chip[data-filter]").forEach((c) => c.classList.toggle("selected", c.dataset.filter === currentFilter));
-    $("#filter-bar").classList.toggle("hidden", currentView === "deliveries");
+    $("#filter-bar").classList.toggle("hidden", currentView === "deliveries" || currentView === "planner");
     $(".filter-row").classList.toggle("hidden", currentView !== "overview");
     $("#breadcrumb-current").textContent = t("viewTitles")[currentView];
     $("#panel-title").textContent = t("panelTitles")[currentView];
     $("#panel-kicker").textContent = t("panelKickers")[currentView];
-    $("#panel-cta").classList.toggle("hidden", currentView === "needs");
+    $("#panel-cta").classList.toggle("hidden", currentView === "needs" || currentView === "planner");
     $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === currentView));
 
     renderMainList();
@@ -691,6 +835,7 @@
     const go = event.target.closest("[data-go]");
     const filter = event.target.closest("[data-filter]");
     const claimOpen = event.target.closest("[data-open-claim]");
+    const planClaim = event.target.closest("[data-plan-claim]");
     const statusBtn = event.target.closest("[data-status]");
     const cancelBtn = event.target.closest("[data-cancel]");
     const shareBtn = event.target.closest("[data-share-delivery]");
@@ -703,6 +848,16 @@
     if (filter) { currentFilter = filter.dataset.filter; render(); }
     if (areaPick) { currentArea = currentArea === areaPick.dataset.areaPick ? "all" : areaPick.dataset.areaPick; render(); }
     if (claimOpen) openClaimModal(claimOpen.dataset.openClaim);
+    if (planClaim) {
+      const needId = planClaim.dataset.planClaim;
+      const qtyInput = document.querySelector(`[data-plan-qty="${needId}"]`);
+      const customQty = qtyInput ? Number(qtyInput.value) : null;
+      openClaimModal(needId);
+      if (customQty && customQty >= 1) {
+        const cap = Number($("#claim-quantity").max || customQty);
+        $("#claim-quantity").value = Math.min(customQty, cap);
+      }
+    }
     if (statusBtn) updateStatus(statusBtn.dataset.status, statusBtn.dataset.next);
     if (cancelBtn) cancelDelivery(cancelBtn.dataset.cancel);
     if (shareBtn) {
@@ -720,9 +875,12 @@
       applyLanguage();
     }
     if (sampleBtn) {
-      $("#quick-paste-input").value = sampleBtn.dataset.sample === "need"
-        ? "North Campus mein 6 blankets chahiye urgent aaj raat"
-        : "Have 8 gently used adult warm jackets near Riverside";
+      const samples = {
+        hindiNeed: "Bhai Old Town mein 18 blankets chahiye, 6 bachche bhi hain, aaj raat tak arrange ho sakta hai?",
+        missingQty: "Riverside mein warm jackets chahiye urgent",
+        supply: "Have 10 gently used adult blankets near North Campus"
+      };
+      $("#quick-paste-input").value = samples[sampleBtn.dataset.sample] || samples.hindiNeed;
       $("#quick-paste-input").focus();
     }
 
@@ -781,11 +939,148 @@
   });
   $("#banner-dismiss").addEventListener("click", () => $("#mode-banner").classList.add("hidden"));
 
-  $("#quick-paste-form").addEventListener("submit", (e) => {
+  function toggleReviewKindFields() {
+    const isSupply = $("#rev-kind").value === "supply";
+    $("#rev-name-wrap").classList.toggle("hidden", isSupply);
+    $("#rev-prio-wrap").classList.toggle("hidden", isSupply);
+    $("#rev-due-wrap").classList.toggle("hidden", isSupply);
+    $("#rev-cond-wrap").classList.toggle("hidden", !isSupply);
+  }
+
+  function showAiReview(res) {
+    const ext = res.extracted || {};
+    const badge = $("#ai-mode-badge");
+    badge.classList.remove("hidden", "fallback");
+    if (res.mode === "bedrock") {
+      badge.textContent = `✦ Amazon Bedrock (${res.model || "Nova Micro"}) · ${res.latencyMs || 0}ms`;
+    } else {
+      badge.classList.add("fallback");
+      badge.textContent = `⚙ Deterministic Fallback`;
+    }
+    $("#ai-review-meta").textContent = res.mode === "bedrock"
+      ? `Extracted via Amazon Bedrock in ${res.region || "us-east-1"}`
+      : "Bedrock unavailable or offline — extracted via local deterministic parser";
+
+    $("#rev-kind").value = ext.kind === "supply" ? "supply" : "need";
+    $("#rev-name").value = ext.name || "";
+    $("#rev-condition").value = ext.condition === "Gently used" ? "Gently used" : "New";
+    $("#rev-category").value = ext.category || "Blankets";
+    $("#rev-quantity").value = ext.quantity ?? "";
+    $("#rev-area").value = ext.area || "";
+    $("#rev-size").value = ext.sizeGroup || "Any";
+    $("#rev-priority").value = ext.priority || "Normal";
+    $("#rev-due").value = ext.neededBy || "Tomorrow";
+    toggleReviewKindFields();
+
+    $("#rev-quantity").classList.toggle("field-missing", ext.quantity === null || ext.quantity === undefined);
+    $("#rev-area").classList.toggle("field-missing", !ext.area);
+
+    const flags = [...(ext.clarifications || [])];
+    if (ext.missingFields?.length) flags.unshift(`Missing fields flagged (never guessed): ${ext.missingFields.join(", ")}`);
+    const flagsBox = $("#ai-flags-box");
+    flagsBox.classList.toggle("hidden", flags.length === 0);
+    flagsBox.innerHTML = flags.length ? `<strong>Clarifications &amp; Missing Info</strong><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
+    $("#rev-error").textContent = "";
+    $("#ai-review-panel").classList.remove("hidden");
+  }
+
+  $("#rev-kind").addEventListener("change", toggleReviewKindFields);
+  $("#ai-review-close").addEventListener("click", () => $("#ai-review-panel").classList.add("hidden"));
+
+  $("#quick-paste-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = $("#quick-paste-input").value.trim();
     if (!msg) return toast("Paste a short message or click a sample chip.");
-    openParsedModal(parseQuickMessage(msg));
+    const btn = $("#quick-paste-btn");
+    btn.disabled = true;
+    try {
+      if (apiBaseUrl) {
+        const res = await api("/interpret", "POST", { message: msg, lang });
+        showAiReview(res);
+      } else {
+        const parsed = parseQuickMessage(msg);
+        showAiReview({
+          mode: "deterministic-fallback",
+          extracted: {
+            kind: parsed.type, name: parsed.name, category: parsed.category, quantity: parsed.quantity,
+            area: parsed.area, sizeGroup: parsed.sizeGroup, priority: parsed.priority, neededBy: parsed.neededBy,
+            condition: parsed.condition, missingFields: [], clarifications: ["Local demo mode — connect AWS API to use Amazon Bedrock."]
+          }
+        });
+      }
+    } catch (err) {
+      const parsed = parseQuickMessage(msg);
+      showAiReview({
+        mode: "deterministic-fallback",
+        extracted: {
+          kind: parsed.type, name: parsed.name, category: parsed.category, quantity: parsed.quantity,
+          area: parsed.area, sizeGroup: parsed.sizeGroup, priority: parsed.priority, neededBy: parsed.neededBy,
+          condition: parsed.condition, missingFields: [], clarifications: [`Fallback used (${err.message}).`]
+        }
+      });
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#ai-review-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const kind = $("#rev-kind").value;
+    const category = $("#rev-category").value;
+    const quantity = Number($("#rev-quantity").value);
+    const area = $("#rev-area").value.trim();
+    const sizeGroup = $("#rev-size").value;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100 || !area) {
+      $("#rev-error").textContent = "Confirm a valid quantity (1–100) and general area before saving.";
+      return;
+    }
+    const btn = $("#rev-save-btn");
+    btn.disabled = true;
+    try {
+      if (kind === "supply") {
+        const supply = { category, quantity, condition: $("#rev-condition").value, area, sizeGroup };
+        if (apiBaseUrl) state = await api("/supplies", "POST", supply);
+        else { state.supplies.unshift({ ...supply, id: `s-${Date.now()}`, reserved: 0, status: "AVAILABLE", demo: true }); persistLocal(); }
+        currentView = "supplies";
+        toast("Reviewed supply bundle saved to DynamoDB!");
+      } else {
+        const name = $("#rev-name").value.trim() || `${area} Community Request`;
+        const need = { name, category, quantity, priority: $("#rev-priority").value, area, sizeGroup, neededBy: $("#rev-due").value };
+        if (apiBaseUrl) state = await api("/needs", "POST", need);
+        else { state.needs.unshift({ ...need, id: `n-${Date.now()}`, fulfilled: 0, status: "OPEN", demo: true }); persistLocal(); }
+        currentView = "needs";
+        toast("Reviewed community need saved to DynamoDB!");
+      }
+      $("#ai-review-panel").classList.add("hidden");
+      $("#quick-paste-input").value = "";
+      render();
+    } catch (err) {
+      $("#rev-error").textContent = err.message || "Could not save reviewed item.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#sim-slider").addEventListener("input", renderSimulator);
+  $("#sim-category").addEventListener("change", renderSimulator);
+  $("#sim-area").addEventListener("change", renderSimulator);
+  $("#explain-bedrock-btn").addEventListener("click", async () => {
+    const btn = $("#explain-bedrock-btn");
+    const badge = $("#plan-explain-badge");
+    const txt = $("#planner-explain-text");
+    if (!apiBaseUrl) return toast("Connect AWS API to generate Bedrock explanation.");
+    btn.disabled = true;
+    try {
+      const res = await api("/plan", "POST", { explain: true, lang, simulation: { extraQuantity: Number($("#sim-slider").value || 0), extraCategory: $("#sim-category").value, extraArea: $("#sim-area").value } });
+      txt.textContent = res.explanation;
+      txt.dataset.custom = "1";
+      badge.classList.toggle("fallback", res.explanationMode !== "bedrock");
+      badge.textContent = res.explanationMode === "bedrock" ? `✦ Amazon Bedrock (${res.model || "Nova Micro"})` : "⚙ Deterministic";
+    } catch (err) {
+      toast(err.message || "Could not explain plan.");
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   $("#claim-bundle-list").addEventListener("change", (e) => {
