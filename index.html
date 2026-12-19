@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f3ed" />
+    <meta name="description" content="WarmLink helps neighborhood volunteers get winter essentials where they are needed." />
+    <title>WarmLink — warmth moves together</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#top" aria-label="WarmLink home"><span class="brand-mark">w</span><span>warmlink<span class="brand-dot">.</span></span></a>
+        <div class="season-label"><span class="pulse"></span> WINTER RESPONSE <span class="season-year">2026</span></div>
+        <nav class="nav-list" aria-label="Main navigation">
+          <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview</button>
+          <button class="nav-item" data-view="supplies"><span class="nav-icon">▧</span> Supply room</button>
+          <button class="nav-item" data-view="needs"><span class="nav-icon">♡</span> Community needs</button>
+          <button class="nav-item" data-view="deliveries"><span class="nav-icon">↗</span> Deliveries <span class="nav-count" id="delivery-nav-count">0</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-note"><div class="note-icon">✳</div><div><strong>A little warmth goes far.</strong><span>Every bundle is one less cold night.</span></div></div>
+          <div class="profile"><div class="avatar">V</div><div class="profile-copy"><strong>VibeCoders</strong><span>Community team</span></div><span class="profile-menu">•••</span></div>
+        </div>
+      </aside>
+
+      <main id="top" class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-current">Overview</strong></div>
+          <div class="top-actions"><div class="demo-indicator"><span></span><span id="connection-label">Sample workspace</span></div><button class="icon-button" aria-label="Notifications">♧<i></i></button><button class="help-button">Need help?</button></div>
+        </header>
+
+        <section class="welcome-row">
+          <div><div class="eyebrow">SATURDAY, DECEMBER 19 <span class="eyebrow-star">✳</span></div><h1>Good evening, team<span class="heading-period">.</span></h1><p class="welcome-copy">A neighborhood gets warmer when we show up for each other.</p></div>
+          <div class="welcome-actions"><button class="secondary-button" id="open-need-modal">＋ Post a need</button><button class="primary-button" id="open-supply-modal"><span>＋</span> List a supply bundle</button></div>
+        </section>
+
+        <div class="banner" id="mode-banner"><span class="banner-icon">✦</span><div><strong>Demo workspace</strong><span>You're exploring sample community data. No real people or organizations are represented.</span></div><button id="banner-dismiss" aria-label="Dismiss">×</button></div>
+
+        <section class="stat-grid" aria-label="Community impact">
+          <article class="stat-card"><div class="stat-head"><span>SUPPLY BUNDLES</span><span class="stat-icon green">▧</span></div><div class="stat-value" id="stat-supplies">—</div><div class="stat-foot"><span class="tiny-dot green-dot"></span> available to match</div></article>
+          <article class="stat-card"><div class="stat-head"><span>OPEN NEEDS</span><span class="stat-icon orange">♡</span></div><div class="stat-value" id="stat-needs">—</div><div class="stat-foot"><span class="tiny-dot orange-dot"></span> across the neighborhood</div></article>
+          <article class="stat-card"><div class="stat-head"><span>DELIVERIES MOVING</span><span class="stat-icon blue">↗</span></div><div class="stat-value" id="stat-moving">—</div><div class="stat-foot"><span class="tiny-dot blue-dot"></span> volunteers on the way</div></article>
+          <article class="stat-card impact-card"><div class="stat-head"><span>WARMTH DELIVERED</span><span class="stat-icon gold">✳</span></div><div class="stat-value" id="stat-delivered">—</div><div class="stat-foot"><span class="tiny-dot gold-dot"></span> bundles confirmed</div></article>
+        </section>
+
+        <section class="content-grid">
+          <div class="panel needs-panel">
+            <div class="panel-heading"><div><div class="section-kicker">WHERE WARMTH IS NEEDED</div><h2>Needs near you</h2></div><button class="text-button" data-go="needs">View all <span>→</span></button></div>
+            <div class="filter-row"><button class="filter-chip selected">All needs <span id="filter-all-count">0</span></button><button class="filter-chip">Blankets</button><button class="filter-chip">Warm clothing</button><button class="filter-chip">Urgent <span class="filter-alert">•</span></button></div>
+            <div class="needs-list" id="needs-list"></div>
+          </div>
+
+          <aside class="right-column">
+            <div class="match-card"><div class="match-top"><div><div class="section-kicker light-kicker">A GOOD MATCH</div><h2>Warmth is waiting.</h2></div><div class="match-spark">✳</div></div><p>These supplies could meet a nearby need today.</p><div class="match-count"><div class="match-avatars"><span>✿</span><span>⌂</span></div><div><strong id="match-count">—</strong><span>ready-to-make connections</span></div></div><button class="match-button" data-go="supplies">Explore matches <span>→</span></button><div class="match-decoration deco-one"></div><div class="match-decoration deco-two"></div></div>
+            <div class="panel activity-panel"><div class="panel-heading compact-heading"><div><div class="section-kicker">HAPPENING NOW</div><h2>Delivery activity</h2></div><button class="more-button" aria-label="More activity">•••</button></div><div class="activity-list" id="activity-list"></div><button class="activity-link" data-go="deliveries">See delivery board <span>→</span></button></div>
+          </aside>
+        </section>
+
+        <footer><span>Made with care for colder days <span class="footer-heart">♥</span></span><span class="footer-right">WarmLink <span>·</span> Community coordination demo</span></footer>
+      </main>
+    </div>
+
+    <dialog id="supply-dialog" class="modal">
+      <form method="dialog" class="modal-card" id="supply-form">
+        <button class="modal-close" value="cancel" aria-label="Close">×</button>
+        <div class="section-kicker">GIVE WHAT YOU CAN</div><h2>List a supply bundle</h2><p class="modal-intro">Add a warm layer to the neighborhood supply room.</p>
+        <label>What are you sharing?<select name="category" required><option value="Blankets">Blankets</option><option value="Warm jackets">Warm jackets</option><option value="Thermal wear">Thermal wear</option><option value="Winter kits">Winter kits</option></select></label>
+        <div class="form-split"><label>Number of items<input name="quantity" type="number" min="1" max="100" value="5" required /></label><label>Condition<select name="condition"><option>New</option><option>Gently used</option></select></label></div>
+        <label>Pickup area<input name="area" maxlength="60" placeholder="e.g. North Campus" required /></label>
+        <label>Size group <select name="sizeGroup"><option value="Any">Any / mixed sizes</option><option>Adult</option><option>Child</option><option>Infant</option></select></label>
+        <div class="form-error" id="form-error" role="alert"></div><button class="primary-button modal-submit" type="submit">Add to supply room <span>→</span></button><div class="privacy-hint">Use a general pickup area. Don't enter anyone's home address.</div>
+      </form>
+    </dialog>
+    <dialog id="need-dialog" class="modal">
+      <form method="dialog" class="modal-card" id="need-form">
+        <button class="modal-close" value="cancel" aria-label="Close">×</button>
+        <div class="section-kicker">ASK THE COMMUNITY</div><h2>Post a winter need</h2><p class="modal-intro">Share what would help, using a general area only.</p>
+        <label>Community or group name<input name="name" maxlength="60" placeholder="e.g. Northside Community Point" required /></label>
+        <label>What is needed?<select name="category" required><option>Blankets</option><option>Warm jackets</option><option>Thermal wear</option><option>Winter kits</option></select></label>
+        <div class="form-split"><label>Number of items<input name="quantity" type="number" min="1" max="100" value="5" required /></label><label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label></div>
+        <label>Delivery area<input name="area" maxlength="60" placeholder="e.g. North Campus" required /></label>
+        <label>Size group <select name="sizeGroup"><option value="Any">Any / mixed sizes</option><option>Adult</option><option>Child</option><option>Infant</option></select></label>
+        <div class="form-error" id="need-form-error" role="alert"></div><button class="primary-button modal-submit" type="submit">Post community need <span>→</span></button><div class="privacy-hint">Demo data only. Never enter a recipient's name or home address.</div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="config.js"></script><script src="app.js"></script>
+  </body>
+</html>
