@@ -18,7 +18,7 @@
       qpSub: "Paste a Hindi, Hinglish, or English request. AI extracts fields, flags missing info, and asks clarifications before you save.",
       sampleNeed: "Try Hindi request", sampleSupply: "Try supply sample", parseFill: "Interpret with AI →",
       reviewTitle: "Review extracted details before posting",
-      planSummaryTitle: "Allocation Rationale", explainAiBtn: "Explain with AI",
+      planSummaryTitle: "AI Crisis Briefing", explainAiBtn: "Generate AI Crisis Briefing",
       simBadge: "PROJECTED SIMULATION · NOT SAVED TO DYNAMODB",
       simTitle: "Impact Simulator — What if more supplies arrive?",
       simWhatIf: "What if", simArrive: "arrive?", openPlanner: "Open AI Allocation Planner",
@@ -57,7 +57,7 @@
       qpSub: "हिंदी, हिंग्लिश या अंग्रेज़ी संदेश पेस्ट करें। AI जानकारी निकालेगा, कमियाँ दिखाएगा और आपसे कन्फ़र्म कराएगा।",
       sampleNeed: "हिंदी अनुरोध उदाहरण", sampleSupply: "बंडल उदाहरण", parseFill: "AI से समझें →",
       reviewTitle: "सेव करने से पहले निकाली गई जानकारी जांचें",
-      planSummaryTitle: "आवंटन का कारण", explainAiBtn: "AI से समझाएं",
+      planSummaryTitle: "AI संकट ब्रीफिंग", explainAiBtn: "AI ब्रीफिंग बनाएं",
       simBadge: "अनुमानित सिमुलेशन · DynamoDB में सेव नहीं",
       simTitle: "इम्पैक्ट सिमुलेटर — अगर और सप्लाई आए तो?",
       simWhatIf: "अगर", simArrive: "और आएं?", openPlanner: "AI आवंटन प्लानर खोलें",
@@ -393,8 +393,29 @@
     $("#sim-deltas").innerHTML = deltas.length ? deltas.join("") : `<div class="empty-state">No open needs to simulate right now.</div>`;
   }
 
+  function renderImpactTable(base) {
+    const box = $("#impact-table-card");
+    if (!box) return;
+    const unallocatedStock = Math.max(0, base.summary.totalAvailable - base.summary.totalSuggested);
+    box.innerHTML = `
+      <div class="impact-table-head">
+        <strong>${lang === "hi" ? "मापने योग्य प्रभाव (प्रस्तावित आवंटन)" : "Measurable Impact (Proposed Allocation Preview)"}</strong>
+        <span>${lang === "hi" ? "वास्तविक डिलीवरी कन्फ़र्म होने पर ही डिलीवर हुआ प्रभाव गिना जाता है।" : "Actual delivered impact updates only after a volunteer confirms delivery."}</span>
+      </div>
+      <table class="impact-table">
+        <thead><tr><th>Metric</th><th>Before allocation</th><th>After proposed allocation</th></tr></thead>
+        <tbody>
+          <tr><td>Available items</td><td>${base.summary.totalAvailable}</td><td class="impact-after">${unallocatedStock} unallocated</td></tr>
+          <tr><td>Fully covered needs</td><td>0</td><td class="impact-after">${base.rows.filter((r) => r.unmetAfterPlan === 0).length}</td></tr>
+          <tr><td>Partially covered needs</td><td>0</td><td class="impact-after">${base.rows.filter((r) => r.suggestedTotal > 0 && r.unmetAfterPlan > 0).length}</td></tr>
+          <tr><td>Unallocated demand</td><td>${base.summary.totalNeeded}</td><td class="impact-after">${base.summary.unmetTotal}</td></tr>
+        </tbody>
+      </table>`;
+  }
+
   function renderPlannerView() {
     const base = computePlanClient({});
+    renderImpactTable(base);
     const explainText = $("#planner-explain-text");
     if (explainText && !explainText.dataset.custom) {
       explainText.textContent = lang === "hi"
@@ -877,7 +898,7 @@
     if (sampleBtn) {
       const samples = {
         hindiNeed: "Bhai Old Town mein 18 blankets chahiye, 6 bachche bhi hain, aaj raat tak arrange ho sakta hai?",
-        missingQty: "Riverside mein warm jackets chahiye urgent",
+        incomplete: "Bachchon ke liye jackets chahiye",
         supply: "Have 10 gently used adult blankets near North Campus"
       };
       $("#quick-paste-input").value = samples[sampleBtn.dataset.sample] || samples.hindiNeed;
@@ -976,10 +997,10 @@
     $("#rev-area").classList.toggle("field-missing", !ext.area);
 
     const flags = [...(ext.clarifications || [])];
-    if (ext.missingFields?.length) flags.unshift(`Missing fields flagged (never guessed): ${ext.missingFields.join(", ")}`);
+    if (ext.missingFields?.length) flags.unshift(`Missing fields flagged (never invented): ${ext.missingFields.join(", ")} — fill highlighted fields below.`);
     const flagsBox = $("#ai-flags-box");
     flagsBox.classList.toggle("hidden", flags.length === 0);
-    flagsBox.innerHTML = flags.length ? `<strong>Clarifications &amp; Missing Info</strong><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
+    flagsBox.innerHTML = flags.length ? `<strong>AI Clarification Assistant</strong><ul>${flags.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>` : "";
     $("#rev-error").textContent = "";
     $("#ai-review-panel").classList.remove("hidden");
   }
@@ -1068,17 +1089,27 @@
     const btn = $("#explain-bedrock-btn");
     const badge = $("#plan-explain-badge");
     const txt = $("#planner-explain-text");
-    if (!apiBaseUrl) return toast("Connect AWS API to generate Bedrock explanation.");
+    const grid = $("#briefing-grid");
+    if (!apiBaseUrl) return toast("Connect AWS API to generate AI Crisis Briefing.");
     btn.disabled = true;
     try {
-      const res = await api("/plan", "POST", { explain: true, lang, simulation: { extraQuantity: Number($("#sim-slider").value || 0), extraCategory: $("#sim-category").value, extraArea: $("#sim-area").value } });
+      const res = await api("/plan", "POST", { explain: true, briefing: true, lang, simulation: { extraQuantity: Number($("#sim-slider").value || 0), extraCategory: $("#sim-category").value, extraArea: $("#sim-area").value } });
       txt.textContent = res.explanation;
       txt.dataset.custom = "1";
       const isLiveAi = res.explanationMode === "gemini" || res.explanationMode === "bedrock";
       badge.classList.toggle("fallback", !isLiveAi);
       badge.textContent = isLiveAi ? `✦ Live AI (${res.model || "LLM"})` : "⚙ Deterministic";
+      if (res.briefing) {
+        grid.classList.remove("hidden");
+        grid.innerHTML = `
+          <div class="briefing-item"><strong>1. Address First</strong><span>${esc(res.briefing.dispatchFirst)}</span></div>
+          <div class="briefing-item"><strong>2. Covered by Stock</strong><span>${esc(res.briefing.coveredByStock)}</span></div>
+          <div class="briefing-item alert"><strong>3. Still Pending</strong><span>${esc(res.briefing.stillPending)}</span></div>
+          <div class="briefing-item alert"><strong>4. Donation Alerts</strong><span>${esc(res.briefing.donationAlerts)}</span></div>
+        `;
+      }
     } catch (err) {
-      toast(err.message || "Could not explain plan.");
+      toast(err.message || "Could not generate briefing.");
     } finally {
       btn.disabled = false;
     }

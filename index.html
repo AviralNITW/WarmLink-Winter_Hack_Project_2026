@@ -88,7 +88,7 @@
             </div>
             <div class="qp-samples">
               <button class="sample-chip" type="button" data-sample="hindiNeed" data-i18n="sampleNeed">Try Hindi request</button>
-              <button class="sample-chip" type="button" data-sample="missingQty">Try missing qty</button>
+              <button class="sample-chip" type="button" data-sample="incomplete">Try incomplete request</button>
               <button class="sample-chip" type="button" data-sample="supply" data-i18n="sampleSupply">Try supply sample</button>
             </div>
           </div>
@@ -156,13 +156,15 @@
               <div class="planner-explain-box" id="planner-explain-box">
                 <div class="planner-explain-head">
                   <div>
-                    <strong data-i18n="planSummaryTitle">Allocation Rationale</strong>
-                    <span class="mode-pill" id="plan-explain-badge">Deterministic</span>
+                    <strong data-i18n="planSummaryTitle">AI Crisis Briefing</strong>
+                    <span class="mode-pill" id="plan-explain-badge">Ready</span>
                   </div>
-                  <button class="secondary-button small-btn" id="explain-bedrock-btn" type="button" data-i18n="explainAiBtn">Explain with AI</button>
+                  <button class="primary-button small-btn" id="explain-bedrock-btn" type="button" data-i18n="explainAiBtn">Generate AI Crisis Briefing</button>
                 </div>
-                <p id="planner-explain-text">Calculating deterministic allocation plan across open needs…</p>
+                <p id="planner-explain-text">Click "Generate AI Crisis Briefing" for a coordinator summary of what to dispatch first, what stock covers, and where donations are needed.</p>
+                <div class="briefing-grid hidden" id="briefing-grid"></div>
               </div>
+              <div class="impact-table-card" id="impact-table-card"></div>
               <div class="planner-list" id="planner-list"></div>
 
               <div class="simulator-card" id="impact-simulator">

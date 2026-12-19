@@ -244,12 +244,13 @@ async function interpretRequest(input) {
   const prompt = [
     'You extract structured winter relief coordination requests from English, Hindi, or Hinglish WhatsApp-style messages.',
     'STRICT RULES:',
-    '1. NEVER invent or guess a missing quantity or area. If quantity is not explicitly stated, set quantity to null and include "quantity" in missingFields.',
-    '2. If area/location is not explicitly stated, set area to null and include "area" in missingFields.',
-    '3. If the message mentions two numbers or an ambiguity (e.g. "18 blankets chahiye, 6 bachche bhi hain"), add a concise clarification question in clarifications (e.g. "Are the 6 children included in the 18 blankets, or are 6 child-sized blankets needed in addition?").',
-    `4. Write clarifications in ${lang === 'hi' ? 'simple Hindi (Devanagari or Hinglish)' : 'clear English'}.`,
-    '5. Allowed categories: "Blankets", "Warm jackets", "Thermal wear", "Winter kits".',
-    '6. Allowed sizeGroup: "Any", "Adult", "Child", "Infant". Allowed priority: "Normal", "High", "Urgent". Allowed neededBy: "Today", "Tomorrow", "This week", "Dec 22". Allowed condition: "New", "Gently used".',
+    '1. NEVER invent or guess a missing quantity, area, or deadline. If quantity is not explicitly stated, set quantity to null and include "quantity" in missingFields.',
+    '2. If area/location is not explicitly stated, set area to null and include "area" in missingFields. If deadline is not stated, include "neededBy" in missingFields.',
+    '3. If the message is incomplete (e.g. "Bachchon ke liye jackets chahiye"), list concise, practical clarification questions in clarifications (e.g. quantity, age group, general area, and deadline).',
+    '4. If the message mentions two numbers or an ambiguity (e.g. "18 blankets chahiye, 6 bachche bhi hain"), ask a clarification question in clarifications (e.g. "Are the 6 children included in the 18 blankets, or are 6 child-sized blankets needed in addition?").',
+    `5. Write clarifications in ${lang === 'hi' ? 'simple Hindi (Devanagari or Hinglish)' : 'clear English'}.`,
+    '6. Allowed categories: "Blankets", "Warm jackets", "Thermal wear", "Winter kits".',
+    '7. Allowed sizeGroup: "Any", "Adult", "Child", "Infant". Allowed priority: "Normal", "High", "Urgent". Allowed neededBy: "Today", "Tomorrow", "This week", "Dec 22". Allowed condition: "New", "Gently used".',
     'Return ONLY valid JSON matching: {"kind":"need"|"supply","name":string|null,"category":string,"quantity":number|null,"area":string|null,"sizeGroup":string,"priority":string,"neededBy":string,"condition":string,"missingFields":string[],"clarifications":string[]}.',
     `Message: ${JSON.stringify(message)}`
   ].join('\n');
@@ -417,41 +418,68 @@ async function planAllocations(input) {
   let explanation = '';
   let explanationMode = 'deterministic';
   let modelUsed = null;
-  const topCovered = projected.rows.filter(r => r.suggestedTotal > 0).slice(0, 3).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category})`).join(', ');
+  const firstRow = projected.rows[0];
+  const coveredList = projected.rows.filter(r => r.suggestedTotal > 0).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category}, ${r.area})`);
+  const pendingList = projected.rows.filter(r => r.unmetAfterPlan > 0).map(r => `${r.name} (${r.unmetAfterPlan} ${r.category} short in ${r.area})`);
+  const alertAreas = projected.summary.unmetByArea.map(a => `${a.area}: ${a.shortage} needed`);
 
-  if (input.explain) {
+  let briefing = {
+    summary: lang === 'hi'
+      ? `प्राथमिकता (Urgent → High → Normal) और समयसीमा के आधार पर ${projected.summary.totalSuggested} आइटम आवंटित करने का सुझाव है (${projected.summary.unmetTotal} की कमी शेष है)।`
+      : `Deterministic plan allocates ${projected.summary.totalSuggested} of ${projected.summary.totalNeeded} needed items by urgency, deadline, and area compatibility (${projected.summary.unmetTotal} remaining shortage).`,
+    dispatchFirst: firstRow
+      ? `${firstRow.name} (${firstRow.area}) — ${firstRow.priority} priority, needed by ${firstRow.neededBy}. ${firstRow.suggestedTotal > 0 ? `Assign ${firstRow.suggestedTotal} ${firstRow.category.toLowerCase()} first.` : 'Needs immediate donation match.'}`
+      : 'No open needs right now.',
+    coveredByStock: coveredList.length ? coveredList.join('; ') : 'No compatible stock available.',
+    stillPending: pendingList.length ? pendingList.join('; ') : 'All open needs are covered by current stock.',
+    donationAlerts: alertAreas.length ? `Additional donations needed in: ${alertAreas.join(', ')}.` : 'No area shortages remaining.'
+  };
+
+  if (input.explain || input.briefing) {
     try {
-      const prompt = `In 2 short, practical sentences (${lang === 'hi' ? 'simple Hindi/Hinglish' : 'clear English'}), explain this winter relief allocation plan to a coordinator. Available stock: ${projected.summary.totalAvailable}, total needed: ${projected.summary.totalNeeded}, allocated: ${projected.summary.totalSuggested}, remaining shortage: ${projected.summary.unmetTotal}. Top allocations: ${topCovered || 'none'}. Mention urgency/deadline prioritization and note that coordinators can adjust before claiming.`;
+      const prompt = [
+        `You are a winter relief coordinator assistant. Respond in ${lang === 'hi' ? 'simple Hindi/Hinglish' : 'clear, concise English'}.`,
+        'Use ONLY these exact verified numbers (do not invent numbers):',
+        `Available stock: ${projected.summary.totalAvailable}, Total needed: ${projected.summary.totalNeeded}, Suggested allocated: ${projected.summary.totalSuggested}, Remaining shortage: ${projected.summary.unmetTotal}.`,
+        `Top priority request: ${firstRow ? `${firstRow.name} in ${firstRow.area} (${firstRow.priority}, by ${firstRow.neededBy}, suggested ${firstRow.suggestedTotal}/${firstRow.remainingNeed} ${firstRow.category})` : 'None'}.`,
+        `Covered by stock: ${coveredList.join('; ') || 'None'}.`,
+        `Still pending: ${pendingList.join('; ') || 'None'}.`,
+        `Area shortages: ${alertAreas.join(', ') || 'None'}.`,
+        'Return ONLY valid JSON: {"summary":string,"dispatchFirst":string,"coveredByStock":string,"stillPending":string,"donationAlerts":string}. Keep each field to 1 crisp actionable sentence.'
+      ].join('\n');
+
+      let raw = '';
       if (geminiApiKey) {
-        const txt = cleanText(await callGemini(prompt, 180, 0.2), 420);
-        if (txt) {
-          explanation = txt;
-          explanationMode = 'gemini';
-          modelUsed = geminiModel;
-        }
+        raw = await callGemini(prompt, 360, 0.2);
+        explanationMode = 'gemini';
+        modelUsed = geminiModel;
       } else {
         const out = await bedrock.send(new ConverseCommand({
           modelId: bedrockModelId,
           messages: [{ role: 'user', content: [{ text: prompt }] }],
-          inferenceConfig: { maxTokens: 160, temperature: 0.2 }
+          inferenceConfig: { maxTokens: 320, temperature: 0.2 }
         }));
-        const txt = cleanText(out.output?.message?.content?.[0]?.text || '', 420);
-        if (txt) {
-          explanation = txt;
-          explanationMode = 'bedrock';
-          modelUsed = bedrockModelId;
-        }
+        raw = out.output?.message?.content?.[0]?.text || '';
+        if (raw) { explanationMode = 'bedrock'; modelUsed = bedrockModelId; }
+      }
+      const m = raw.match(/\{[\s\S]*\}/);
+      if (m) {
+        const parsed = JSON.parse(m[0]);
+        briefing = {
+          summary: cleanText(parsed.summary || briefing.summary, 320),
+          dispatchFirst: cleanText(parsed.dispatchFirst || briefing.dispatchFirst, 240),
+          coveredByStock: cleanText(parsed.coveredByStock || briefing.coveredByStock, 280),
+          stillPending: cleanText(parsed.stillPending || briefing.stillPending, 280),
+          donationAlerts: cleanText(parsed.donationAlerts || briefing.donationAlerts, 240)
+        };
       }
     } catch (error) {
-      logEvent('PLAN_EXPLAIN_FALLBACK', { reason: error.message });
+      explanationMode = 'deterministic';
+      modelUsed = null;
+      logEvent('PLAN_BRIEFING_FALLBACK', { reason: error.message });
     }
   }
-
-  if (!explanation) {
-    explanation = lang === 'hi'
-      ? `प्राथमिकता (Urgent → High → Normal) और समयसीमा के आधार पर ${projected.summary.totalSuggested} आइटम आवंटित करने का सुझाव है (${projected.summary.unmetTotal} की कमी शेष है)। आप क्लेम करने से पहले संख्या बदल सकते हैं।`
-      : `Deterministic plan allocates ${projected.summary.totalSuggested} of ${projected.summary.totalNeeded} needed items by urgency, deadline, and area compatibility (${projected.summary.unmetTotal} remaining shortage). Adjust quantities below before reserving via Claim.`;
-  }
+  explanation = briefing.summary;
 
   logEvent('ALLOCATION_PLAN_GENERATED', {
     totalNeeded: projected.summary.totalNeeded,
@@ -465,6 +493,7 @@ async function planAllocations(input) {
     projected,
     hasSimulation: hasSim,
     explanation,
+    briefing,
     explanationMode,
     model: modelUsed
   });
