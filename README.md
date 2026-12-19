@@ -30,11 +30,20 @@ The hackathon demo should use clearly labelled sample data unless the team has p
 
 Implemented and deployed AWS architecture (`ap-south-1`):
 
-- **HTML, CSS, and JavaScript** — responsive web interface with local sample-data mode
-- **Amazon API Gateway HTTP API** — API routes
-- **AWS Lambda (Node.js)** — input validation, supply/need creation, delivery state changes, and transactional claim enforcement
-- **Amazon DynamoDB** — demo supplies, needs, and delivery records
-- **AWS SAM** — infrastructure template in `backend/template.yaml`
+```mermaid
+flowchart LR
+    U["Volunteer / Shelter / Donor<br/>(Mobile & Desktop Web App)"] -->|"HTTPS (Static Hosting)"| UI["WarmLink Frontend<br/>(HTML / CSS / JS)"]
+    UI -->|"REST JSON + CORS"| APIGW["Amazon API Gateway<br/>HTTP API (Throttled)"]
+    APIGW --> LMB["AWS Lambda<br/>Node.js 22"]
+    LMB -->|"TransactWriteCommand<br/>(200 OK vs 409 Conflict)"| DDB["Amazon DynamoDB<br/>On-Demand + SSE"]
+    LMB --> CW["Amazon CloudWatch Logs<br/>Structured Telemetry"]
+```
+
+- **HTML, CSS, and JavaScript** — responsive web interface with `EN | हिं` toggle, deterministic WhatsApp/Hinglish **Quick Paste** parser, ranked match scoring, **Claim Modal**, and a live **Double-Claim Race Test**
+- **Amazon API Gateway HTTP API** — throttled API routes (`GET /health`, `GET /dashboard`, `POST /supplies`, `POST /needs`, `POST /claim`, `POST /status`, `POST /cancel`)
+- **AWS Lambda (Node.js 22)** — input validation, supply/need creation, delivery timeline tracking (`RESERVED` → `IN_TRANSIT` → `DELIVERED` / `CANCELLED`), and structured JSON telemetry
+- **Amazon DynamoDB** — demo supplies, needs, and delivery records with `TransactWriteCommand` atomic claim enforcement and cancellation rollback
+- **AWS SAM / CloudFormation** — infrastructure template in `backend/template.yaml`
 
 The browser uses the AWS API only after `config.js` is set to the deployed API URL. With an empty URL it runs a clearly labelled sample-data demo stored in the browser. The browser finds candidate matches by item category and size and shows whether the broad areas are the same. The AWS-backed claim endpoint revalidates compatibility and uses a DynamoDB transaction to prevent overselling inventory or overfilling a need. The API template has no authentication and is for synthetic demo data only; do not put real people's information into it.
 
@@ -56,7 +65,7 @@ This repository contains the initial project implementation. Before submission, 
 - [x] Deploy the AWS template and configure the API URL
 - [ ] Host the frontend at a shareable public URL
 - [ ] Screenshots or a short GIF of the working flow
-- [ ] Credits and licenses for third-party code, assets, APIs, and datasets
+- [x] Credits and licenses for third-party code, assets, APIs, and datasets (`LICENSE` added — MIT)
 - [ ] Link to the public YouTube demo (maximum 3 minutes)
 
 ## Design documents
@@ -105,11 +114,16 @@ Reload the app and confirm the header says **AWS connected**. The backend create
 
 ## Team
 
-**VibeCoders** — add each contributor's name and their contribution before submission.
+**Team VibeCoders** (Winter Hacks 2026):
+- **Aviral Mishra** (`@aviralmishra`, Lead) — AWS serverless architecture, DynamoDB transactional locking, deployment & integration
+- **Suman Kumar** (`@suman296`) — Frontend coordination flows, mobile responsiveness & QA
+- **Shravan Kumar** (`@shravan2357`) — Documentation, demo walkthrough & submission write-up
 
 ## Tools and credits
 
-AI coding tool: OpenAI Codex. No external datasets or image assets are used. The visual interface uses Google Fonts (DM Sans and Manrope) when a network connection is available, with sans-serif fallbacks. Credit and license any additional code/assets introduced before submission.
+- **License:** [MIT License](LICENSE)
+- **AI coding tools:** OpenAI Codex and Google Antigravity
+- **Fonts & SDKs:** Google Fonts (`DM Sans` and `Manrope`, with sans-serif fallbacks) and `@aws-sdk/client-dynamodb` / `@aws-sdk/lib-dynamodb`. No external datasets or third-party image assets are used.
 
 ## Hackathon submission
 

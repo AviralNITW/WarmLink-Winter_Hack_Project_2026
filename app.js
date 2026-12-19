@@ -1,111 +1,375 @@
 (() => {
   const config = window.WARMLINK_CONFIG || { apiBaseUrl: "" };
   const apiBaseUrl = (config.apiBaseUrl || "").replace(/\/$/, "");
-  const storageKey = "warmlink-demo-v1";
-  const $ = (selector) => document.querySelector(selector);
-  const sample = {
-    supplies: [
-      { id: "s-1", category: "Blankets", quantity: 12, reserved: 0, condition: "New", area: "North Campus", sizeGroup: "Any", status: "AVAILABLE", demo: true },
-      { id: "s-2", category: "Warm jackets", quantity: 8, reserved: 3, condition: "Gently used", area: "Riverside", sizeGroup: "Adult", status: "AVAILABLE", demo: true },
-      { id: "s-3", category: "Thermal wear", quantity: 20, reserved: 4, condition: "New", area: "Old Town", sizeGroup: "Child", status: "AVAILABLE", demo: true }
-    ],
-    needs: [
-      { id: "n-1", name: "Evening Shelter", category: "Blankets", quantity: 15, fulfilled: 0, area: "North Campus", sizeGroup: "Any", priority: "Urgent", neededBy: "Today", status: "OPEN", demo: true },
-      { id: "n-2", name: "Little Steps Center", category: "Thermal wear", quantity: 12, fulfilled: 4, area: "Old Town", sizeGroup: "Child", priority: "High", neededBy: "Tomorrow", status: "OPEN", demo: true },
-      { id: "n-3", name: "Riverside Night Team", category: "Warm jackets", quantity: 10, fulfilled: 3, area: "Riverside", sizeGroup: "Adult", priority: "High", neededBy: "Tomorrow", status: "OPEN", demo: true },
-      { id: "n-4", name: "Community Care Point", category: "Blankets", quantity: 6, fulfilled: 0, area: "North Campus", sizeGroup: "Any", priority: "Normal", neededBy: "Dec 22", status: "OPEN", demo: true }
-    ],
-    deliveries: [
-      { id: "d-1", supplyId: "s-2", needId: "n-3", quantity: 3, status: "IN_TRANSIT", volunteer: "Volunteer A", updatedAt: Date.now() - 22 * 60000, demo: true },
-      { id: "d-2", supplyId: "s-3", needId: "n-2", quantity: 4, status: "RESERVED", volunteer: "Volunteer B", updatedAt: Date.now() - 65 * 60000, demo: true }
-    ]
+  const storageKey = "warmlink-demo-v2";
+  const langKey = "warmlink-lang";
+  const volunteerKey = "warmlink-volunteer";
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+
+  const I18N = {
+    en: {
+      seasonLabel: "WINTER RESPONSE", navOverview: "Overview", navSupplies: "Supply room", navNeeds: "Community needs", navDeliveries: "Deliveries",
+      noteTitle: "A little warmth goes far.", noteBody: "Every bundle is one less cold night.", teamSub: "Winter Hacks 2026",
+      workspace: "Workspace", notifTitle: "Recent updates", refresh: "Refresh", howAwsWorks: "How AWS works",
+      heroGreeting: "Good evening, team", heroSub: "Turn messy chats into atomic, double-claim-proof winter deliveries.",
+      postNeed: "Post a need", listSupply: "List a supply bundle",
+      qpKicker: "QUICK PASTE · WHATSAPP → WARMLINK",
+      qpSub: "Paste a raw English or Hinglish message to auto-fill a supply or need form (fast deterministic parser — review before saving).",
+      sampleNeed: "Try need sample", sampleSupply: "Try supply sample", parseFill: "Parse & Fill →",
+      statSuppliesLabel: "SUPPLY BUNDLES", statSuppliesFoot: "available to match",
+      statNeedsLabel: "OPEN NEEDS", statNeedsFoot: "across the neighborhood",
+      statMovingLabel: "DELIVERIES MOVING", statMovingFoot: "volunteers on the way",
+      statDeliveredLabel: "WARMTH DELIVERED", statDeliveredFoot: "items confirmed",
+      viewAll: "View all", filterAll: "All needs", filterBlankets: "Blankets", filterClothing: "Warm clothing", filterUrgent: "Urgent",
+      matchKicker: "ATOMIC MATCHING ON AWS", matchHeading: "Warmth is waiting.",
+      matchCopy: "Ranked by area, size, and stock — protected by DynamoDB transactions.",
+      matchReady: "ready-to-claim connections", exploreMatches: "Explore supply room", raceBtn: "⚡ Test double-claim protection",
+      activityKicker: "HAPPENING NOW", activityTitle: "Delivery activity", refreshAws: "Refresh from AWS", copySummary: "Copy impact summary",
+      seeBoard: "See delivery board", footerLeft: "Made with care for colder days ♥",
+      supplyModalKicker: "GIVE WHAT YOU CAN", supplyModalTitle: "List a supply bundle", supplyModalIntro: "Add a warm layer to the neighborhood supply room.",
+      labelWhatSharing: "What are you sharing?", labelQty: "Number of items", labelCondition: "Condition", labelPickupArea: "Pickup area", labelSizeGroup: "Size group",
+      submitSupply: "Add to supply room →", privacyHintSupply: "Use a general pickup area. Don't enter anyone's home address.",
+      needModalKicker: "ASK THE COMMUNITY", needModalTitle: "Post a winter need", needModalIntro: "Share what would help, using a general area only.",
+      labelGroupName: "Community or group name", labelWhatNeeded: "What is needed?", labelPriority: "Priority", labelDeliveryArea: "Delivery area", labelNeededBy: "Needed by",
+      submitNeed: "Post community need →", privacyHintNeed: "Demo data only. Never enter a recipient's name or home address.",
+      claimModalKicker: "CLAIM A DELIVERY", chooseBundle: "Choose a ranked compatible bundle", labelVolunteer: "Volunteer name (display)", labelClaimQty: "Quantity to carry",
+      submitClaim: "Reserve delivery →", claimPrivacy: "Atomically reserves stock via DynamoDB TransactWriteCommand so nobody else can double-claim it.",
+      awsKicker: "AWS ARCHITECTURE & LIVE PROOF", awsTitle: "How WarmLink stops double-claiming",
+      awsIntro: "Two volunteers cannot reserve the same bundle — enforced atomically inside Amazon DynamoDB.",
+      raceTitle: "⚡ Live Double-Claim Race Test", runRace: "Run race test",
+      viewTitles: { overview: "Overview", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" },
+      panelTitles: { overview: "Needs near you", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" },
+      panelKickers: { overview: "WHERE WARMTH IS NEEDED", supplies: "WINTER ESSENTIALS AVAILABLE", needs: "COMMUNITY REQUESTS", deliveries: "VOLUNTEER DELIVERY BOARD" }
+    },
+    hi: {
+      seasonLabel: "शीतकालीन सहायता", navOverview: "सारांश", navSupplies: "सप्लाई रूम", navNeeds: "ज़रूरतें", navDeliveries: "डिलीवरी",
+      noteTitle: "थोड़ी गर्माहट, बड़ा सहारा।", noteBody: "हर बंडल किसी की ठंडी रात आसान बनाता है।", teamSub: "विंटर हैक्स 2026",
+      workspace: "वर्कस्पेस", notifTitle: "ताज़ा अपडेट", refresh: "रिफ्रेश", howAwsWorks: "AWS कैसे काम करता है",
+      heroGreeting: "नमस्ते टीम", heroSub: "बिखरे WhatsApp संदेशों से डबल-क्लेम-प्रूफ विंटर डिलीवरी तक।",
+      postNeed: "ज़रूरत लिखें", listSupply: "बंडल जोड़ें",
+      qpKicker: "क्विक पेस्ट · WHATSAPP → WARMLINK",
+      qpSub: "कोई भी हिंदी/अंग्रेज़ी संदेश पेस्ट करें और फ़ॉर्म अपने-आप भरें (तेज़ नियम-आधारित पार्सर)।",
+      sampleNeed: "ज़रूरत उदाहरण", sampleSupply: "बंडल उदाहरण", parseFill: "पार्स करें →",
+      statSuppliesLabel: "उपलब्ध बंडल", statSuppliesFoot: "मिलान के लिए तैयार",
+      statNeedsLabel: "खुली ज़रूरतें", statNeedsFoot: "आस-पास के इलाके",
+      statMovingLabel: "रास्ते में डिलीवरी", statMovingFoot: "वॉलंटियर निकल चुके",
+      statDeliveredLabel: "पहुंचाई गई गर्माहट", statDeliveredFoot: "आइटम कन्फ़र्म",
+      viewAll: "सब देखें", filterAll: "सभी ज़रूरतें", filterBlankets: "कंबल", filterClothing: "गर्म कपड़े", filterUrgent: "तत्काल",
+      matchKicker: "AWS पर एटॉमिक मैचिंग", matchHeading: "मदद तैयार है।",
+      matchCopy: "इलाके, साइज़ और स्टॉक के हिसाब से रैंकिंग — DynamoDB ट्रांज़ैक्शन से सुरक्षित।",
+      matchReady: "तैयार कनेक्शन", exploreMatches: "सप्लाई रूम देखें", raceBtn: "⚡ डबल-क्लेम सुरक्षा जांचें",
+      activityKicker: "अभी चल रहा है", activityTitle: "डिलीवरी गतिविधि", refreshAws: "AWS से रिफ्रेश करें", copySummary: "सारांश कॉपी करें",
+      seeBoard: "डिलीवरी बोर्ड देखें", footerLeft: "सर्द दिनों के लिए अपनों के साथ ♥",
+      supplyModalKicker: "जो साझा कर सकते हैं", supplyModalTitle: "सप्लाई बंडल जोड़ें", supplyModalIntro: "इलाके के सप्लाई रूम में गर्म कपड़े या कंबल जोड़ें।",
+      labelWhatSharing: "क्या साझा कर रहे हैं?", labelQty: "कितनी संख्या?", labelCondition: "स्थिति", labelPickupArea: "पिकअप इलाका", labelSizeGroup: "साइज़ समूह",
+      submitSupply: "सप्लाई रूम में जोड़ें →", privacyHintSupply: "केवल सामान्य इलाके का नाम लिखें, घर का पूरा पता नहीं।",
+      needModalKicker: "समुदाय से मदद मांगें", needModalTitle: "विंटर ज़रूरत पोस्ट करें", needModalIntro: "केवल सामान्य इलाके के नाम के साथ ज़रूरत लिखें।",
+      labelGroupName: "समुदाय या समूह का नाम", labelWhatNeeded: "क्या चाहिए?", labelPriority: "प्राथमिकता", labelDeliveryArea: "डिलीवरी इलाका", labelNeededBy: "कब तक चाहिए",
+      submitNeed: "ज़रूरत पोस्ट करें →", privacyHintNeed: "केवल डेमो डेटा। किसी व्यक्ति का निजी नाम या पता न डालें।",
+      claimModalKicker: "डिलीवरी क्लेम करें", chooseBundle: "रैंक किया गया उपयुक्त बंडल चुनें", labelVolunteer: "वॉलंटियर नाम", labelClaimQty: "कितने आइटम ले जाने हैं",
+      submitClaim: "डिलीवरी रिज़र्व करें →", claimPrivacy: "DynamoDB TransactWriteCommand से सुरक्षित ताकि कोई दूसरा डबल-क्लेम न कर सके।",
+      awsKicker: "AWS आर्किटेक्चर और लाइव प्रूफ", awsTitle: "WarmLink डबल-क्लेम कैसे रोकता है",
+      awsIntro: "दो वॉलंटियर एक ही बंडल को एक साथ रिज़र्व नहीं कर सकते — DynamoDB में सुरक्षित।",
+      raceTitle: "⚡ लाइव डबल-क्लेम रेस टेस्ट", runRace: "रेस टेस्ट चलाएं",
+      viewTitles: { overview: "सारांश", supplies: "सप्लाई रूम", needs: "ज़रूरतें", deliveries: "डिलीवरी" },
+      panelTitles: { overview: "आपके पास की ज़रूरतें", supplies: "सप्लाई रूम", needs: "सभी ज़रूरतें", deliveries: "डिलीवरी" },
+      panelKickers: { overview: "जहाँ गर्माहट चाहिए", supplies: "उपलब्ध विंटर बंडल", needs: "सामुदायिक अनुरोध", deliveries: "वॉलंटियर डिलीवरी बोर्ड" }
+    }
   };
+
+  const sampleData = () => {
+    const now = Date.now();
+    return {
+      supplies: [
+        { id: "s-1", category: "Blankets", quantity: 12, reserved: 0, condition: "New", area: "North Campus", sizeGroup: "Any", status: "AVAILABLE", demo: true },
+        { id: "s-2", category: "Warm jackets", quantity: 8, reserved: 3, condition: "Gently used", area: "Riverside", sizeGroup: "Adult", status: "AVAILABLE", demo: true },
+        { id: "s-3", category: "Thermal wear", quantity: 20, reserved: 4, condition: "New", area: "Old Town", sizeGroup: "Child", status: "AVAILABLE", demo: true }
+      ],
+      needs: [
+        { id: "n-1", name: "Evening Shelter", category: "Blankets", quantity: 15, fulfilled: 0, area: "North Campus", sizeGroup: "Any", priority: "Urgent", neededBy: "Today", status: "OPEN", demo: true },
+        { id: "n-2", name: "Little Steps Center", category: "Thermal wear", quantity: 12, fulfilled: 4, area: "Old Town", sizeGroup: "Child", priority: "High", neededBy: "Tomorrow", status: "OPEN", demo: true },
+        { id: "n-3", name: "Riverside Night Team", category: "Warm jackets", quantity: 10, fulfilled: 3, area: "Riverside", sizeGroup: "Adult", priority: "High", neededBy: "Tomorrow", status: "OPEN", demo: true },
+        { id: "n-4", name: "Community Care Point", category: "Blankets", quantity: 6, fulfilled: 0, area: "North Campus", sizeGroup: "Any", priority: "Normal", neededBy: "Dec 22", status: "OPEN", demo: true }
+      ],
+      deliveries: [
+        { id: "d-1", supplyId: "s-2", needId: "n-3", quantity: 3, status: "IN_TRANSIT", volunteer: "Volunteer A", updatedAt: now - 22 * 60000, demo: true, events: [{ status: "RESERVED", at: now - 75 * 60000, actor: "Volunteer A" }, { status: "IN_TRANSIT", at: now - 22 * 60000, actor: "Volunteer A" }] },
+        { id: "d-2", supplyId: "s-3", needId: "n-2", quantity: 4, status: "RESERVED", volunteer: "Volunteer B", updatedAt: now - 65 * 60000, demo: true, events: [{ status: "RESERVED", at: now - 65 * 60000, actor: "Volunteer B" }] }
+      ],
+      meta: { service: "local-demo", region: "browser" }
+    };
+  };
+
   let state = null;
   let currentView = "overview";
   let currentFilter = "all";
+  let currentArea = "all";
+  let showAllOverview = false;
+  let lang = localStorage.getItem(langKey) === "hi" ? "hi" : "en";
+  let lastLatencyMs = null;
+  let lastRaceDeliveryId = null;
+  let activeClaimNeedId = null;
   let toastTimer;
 
-  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  const t = (key) => I18N[lang][key] || I18N.en[key] || key;
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const available = (s) => Math.max(0, Number(s.quantity) - Number(s.reserved || 0));
+  const openNeed = (n) => Math.max(0, Number(n.quantity) - Number(n.fulfilled || 0));
+  const priorityRank = (p) => ({ Urgent: 0, High: 1, Normal: 2 })[p] ?? 3;
+  const formatStatus = (s) => ({
+    RESERVED: lang === "hi" ? "रिज़र्व" : "Reserved",
+    IN_TRANSIT: lang === "hi" ? "पिकअप हो गया" : "Picked up",
+    DELIVERED: lang === "hi" ? "पहुंच गया" : "Delivered",
+    CANCELLED: lang === "hi" ? "रद्द" : "Cancelled"
+  })[s] || s;
+
+  function formatTime(ms) {
+    if (!ms) return "";
+    const d = new Date(Number(ms));
+    return d.toLocaleTimeString(lang === "hi" ? "hi-IN" : "en-IN", { hour: "2-digit", minute: "2-digit" });
+  }
+  function formatAgo(ms) {
+    const mins = Math.max(1, Math.round((Date.now() - Number(ms || Date.now())) / 60000));
+    if (mins < 60) return `${mins}m ago`;
+    if (mins < 1440) return `${Math.floor(mins / 60)}h ago`;
+    return `${Math.floor(mins / 1440)}d ago`;
+  }
+
   function loadLocal() {
-    try { state = JSON.parse(localStorage.getItem(storageKey)) || clone(sample); }
-    catch { state = clone(sample); }
+    try { state = JSON.parse(localStorage.getItem(storageKey)) || sampleData(); }
+    catch { state = sampleData(); }
     persistLocal();
   }
   function persistLocal() { localStorage.setItem(storageKey, JSON.stringify(state)); }
-  async function api(path, method = "GET", body) {
-    const response = await fetch(`${apiBaseUrl}${path}`, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
-    return data;
+
+  function setConnection(mode, text) {
+    const dot = $("#connection-dot");
+    dot.classList.remove("online", "offline");
+    if (mode === "online") dot.classList.add("online");
+    else if (mode === "offline") dot.classList.add("offline");
+    $("#connection-label").textContent = text;
   }
+
+  async function apiRaw(path, method = "GET", body) {
+    const started = performance.now();
+    const res = await fetch(`${apiBaseUrl}${path}`, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const latency = Math.round(performance.now() - started);
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, latency, data };
+  }
+  async function api(path, method = "GET", body) {
+    const out = await apiRaw(path, method, body);
+    lastLatencyMs = out.latency;
+    if (out.ok) setConnection("online", `AWS connected · ${out.latency}ms`);
+    if (!out.ok) {
+      const err = new Error(out.data.message || `Request failed (${out.status})`);
+      err.status = out.status;
+      throw err;
+    }
+    return out.data;
+  }
+
+  function rankMatches(need) {
+    const rem = openNeed(need);
+    return state.supplies
+      .filter((s) => available(s) > 0 && s.status !== "DELIVERED" && s.category === need.category && (!need.sizeGroup || need.sizeGroup === "Any" || !s.sizeGroup || s.sizeGroup === "Any" || s.sizeGroup === need.sizeGroup))
+      .map((s) => {
+        let score = 20;
+        const reasons = ["Category match"];
+        if (s.area && need.area && s.area.toLowerCase() === need.area.toLowerCase()) { score += 30; reasons.push("Same area (+30)"); }
+        else reasons.push("Cross-area");
+        if (s.sizeGroup === need.sizeGroup) { score += 20; reasons.push("Exact size (+20)"); }
+        else { score += 12; reasons.push("Flexible size (+12)"); }
+        if (available(s) >= rem && rem > 0) { score += 20; reasons.push("Covers full need (+20)"); }
+        if (s.condition === "New") { score += 10; reasons.push("New (+10)"); }
+        return { supply: s, score: Math.min(100, score), reasons, avail: available(s) };
+      })
+      .sort((a, b) => b.score - a.score || b.avail - a.avail);
+  }
+  function matchCount() {
+    return state.needs.reduce((acc, n) => acc + (openNeed(n) > 0 && rankMatches(n).length ? 1 : 0), 0);
+  }
+
+  function applyLanguage() {
+    $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+    const now = new Date();
+    $("#today-date").textContent = now.toLocaleDateString(lang === "hi" ? "hi-IN" : "en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
+    if (state) render();
+  }
+
   async function refresh() {
-    if (!apiBaseUrl) { if (!state) loadLocal(); render(); return; }
+    if (!apiBaseUrl) {
+      if (!state) loadLocal();
+      setConnection("demo", "Sample workspace");
+      $("#mode-banner").classList.remove("hidden");
+      render();
+      return;
+    }
     try {
       state = await api("/dashboard");
-      $("#connection-label").textContent = "AWS connected";
-      $(".demo-indicator > span:first-child").style.background = "#62a479";
       $("#mode-banner").classList.add("hidden");
       render();
     } catch (error) {
-      $("#connection-label").textContent = "AWS connection issue";
+      setConnection("offline", "AWS offline");
       $("#mode-banner").classList.remove("hidden");
-      $("#mode-banner strong").textContent = "Could not reach AWS";
-      $("#mode-banner div span").textContent = "Check the API URL and deployment. Demo data is not being substituted silently.";
+      $("#banner-title").textContent = "Could not reach AWS";
+      $("#banner-copy").textContent = "Check the API URL and network. Demo data is not substituted silently.";
       toast(error.message);
     }
   }
-  function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
-  function available(s) { return Math.max(0, Number(s.quantity) - Number(s.reserved || 0)); }
-  function openNeed(n) { return Math.max(0, Number(n.quantity) - Number(n.fulfilled || 0)); }
-  function matchingSupply(need) {
-    return state.supplies.filter(s => s.status === "AVAILABLE" && available(s) > 0 && s.category === need.category && (!need.sizeGroup || need.sizeGroup === "Any" || !s.sizeGroup || s.sizeGroup === "Any" || s.sizeGroup === need.sizeGroup));
+
+  function populateAreaFilter() {
+    const sel = $("#area-filter");
+    const areas = [...new Set([...state.needs.map((n) => n.area), ...state.supplies.map((s) => s.area)].filter(Boolean))].sort();
+    const prev = currentArea;
+    sel.innerHTML = `<option value="all">${lang === "hi" ? "सभी इलाके" : "All areas"}</option>` + areas.map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join("");
+    sel.value = areas.includes(prev) ? prev : "all";
+    currentArea = sel.value;
   }
-  function matchCount() { return state.needs.reduce((total, n) => total + (openNeed(n) > 0 && matchingSupply(n).length ? 1 : 0), 0); }
-  function formatStatus(status) { return ({ RESERVED: "Reserved", IN_TRANSIT: "Picked up", DELIVERED: "Delivered", CANCELLED: "Cancelled" })[status] || status; }
+
+  function renderTimeline(d) {
+    const events = Array.isArray(d.events) && d.events.length ? d.events : [{ status: d.status, at: d.updatedAt, actor: d.volunteer }];
+    return `<div class="timeline">${events.map((e) => `<span class="tl-step ${e.status === "DELIVERED" ? "done" : e.status === "CANCELLED" ? "cancelled" : ""}">${esc(formatStatus(e.status))} · ${esc(formatTime(e.at))}</span>`).join("")}</div>`;
+  }
+
   function needRow(n) {
-    const qty = openNeed(n), matches = matchingSupply(n), icon = n.category.includes("jacket") ? "🧥" : n.category.includes("wear") ? "🧣" : "◒";
-    const best = matches[0];
-    const sizeNote = best ? (best.sizeGroup === "Any" || n.sizeGroup === "Any" ? "size compatible" : `${best.sizeGroup} size`) : "";
-    const matchWhy = best ? `Match: ${available(best)} ${best.category.toLowerCase()} in ${best.area} (${best.area === n.area ? "same area" : "nearby area"} · ${sizeNote})` : "";
-    return `<article class="need-row"><div class="need-art ${n.category.includes("jacket") ? "jacket" : ""}">${icon}</div><div class="need-main"><div class="need-title">${escapeHtml(n.name)}</div><div class="need-meta">${escapeHtml(n.category)} <span>·</span> ${escapeHtml(n.area)} <span>·</span> by ${escapeHtml(n.neededBy)}</div>${best ? `<div class="match-reason">✳ ${escapeHtml(matchWhy)}</div>` : ""}</div><div class="need-right"><span class="priority ${n.priority === "Normal" ? "low" : ""}">● ${escapeHtml(n.priority)}</span><div class="need-qty">${qty} needed</div>${matches.length ? `<button class="row-action" data-claim="${escapeHtml(n.id)}">Match ${matches.length} bundle${matches.length > 1 ? "s" : ""}</button>` : ""}</div></article>`;
+    const qty = openNeed(n);
+    const ranked = rankMatches(n);
+    const best = ranked[0];
+    const icon = n.category.includes("jacket") ? "🧥" : n.category.includes("wear") ? "🧣" : n.category.includes("kit") ? "🧤" : "◒";
+    const prioClass = n.priority === "Normal" ? "low" : n.priority === "High" ? "high" : "";
+    const matchHtml = best
+      ? `<div class="match-reason">✳ Score ${best.score} · ${best.avail} ${esc(best.supply.category.toLowerCase())} in ${esc(best.supply.area)} (${best.supply.area === n.area ? "same area" : "cross-area"} · ${esc(best.supply.sizeGroup)})</div>`
+      : `<div class="match-none">No compatible bundle available yet — add one in Supply room.</div>`;
+    return `<article class="need-row">
+      <div class="need-art ${n.category.includes("jacket") ? "jacket" : n.category.includes("kit") ? "kit" : ""}">${icon}</div>
+      <div class="need-main">
+        <div class="need-title">${esc(n.name)}</div>
+        <div class="need-meta">${esc(n.category)} <span>·</span> ${esc(n.area)} <span>·</span> ${esc(n.sizeGroup || "Any")} <span>·</span> by ${esc(n.neededBy || "Tomorrow")}</div>
+        ${matchHtml}
+      </div>
+      <div class="need-right">
+        <span class="priority ${prioClass}">● ${esc(n.priority)}</span>
+        <div class="need-qty">${qty} needed</div>
+        ${ranked.length ? `<button class="row-action" type="button" data-open-claim="${esc(n.id)}">Match ${ranked.length} bundle${ranked.length > 1 ? "s" : ""}</button>` : ""}
+      </div>
+    </article>`;
   }
-  function renderNeeds() {
-    let needs = state.needs.filter(n => openNeed(n) > 0);
-    if (currentView === "overview") {
-      if (currentFilter === "blankets") needs = needs.filter(n => n.category === "Blankets");
-      else if (currentFilter === "clothing") needs = needs.filter(n => n.category === "Warm jackets" || n.category === "Thermal wear");
-      else if (currentFilter === "urgent") needs = needs.filter(n => n.priority === "Urgent");
-    }
-    if (currentView === "deliveries") needs = [];
+
+  function renderMainList() {
+    const footer = $("#list-footer");
+    footer.classList.add("hidden");
+
     if (currentView === "supplies") {
-      const supplies = state.supplies.filter(s => available(s) > 0);
-      $("#needs-list").innerHTML = supplies.length ? supplies.map(s => `<article class="need-row"><div class="need-art">${s.category.includes("jacket") ? "🧥" : "◒"}</div><div class="need-main"><div class="need-title">${escapeHtml(s.category)} <span class="condition-label">${escapeHtml(s.condition)}</span></div><div class="need-meta">${escapeHtml(s.area)} <span>·</span> ${escapeHtml(s.sizeGroup || "Any size")}</div></div><div class="need-right"><span class="priority low">● Available</span><div class="need-qty">${available(s)} items</div></div></article>`).join("") : `<div class="empty-state">No available supply bundles right now. Add one to get a match moving.</div>`;
+      let supplies = [...state.supplies];
+      if (currentArea !== "all") supplies = supplies.filter((s) => s.area === currentArea);
+      const openBundles = supplies.filter((s) => available(s) > 0);
+      const reservedBundles = supplies.filter((s) => available(s) === 0);
+      const row = (s) => {
+        const avail = available(s);
+        const icon = s.category.includes("jacket") ? "🧥" : s.category.includes("wear") ? "🧣" : s.category.includes("kit") ? "🧤" : "◒";
+        return `<article class="need-row">
+          <div class="need-art ${avail === 0 ? "cancelled" : s.category.includes("jacket") ? "jacket" : ""}">${icon}</div>
+          <div class="need-main">
+            <div class="need-title">${esc(s.category)} <span class="condition-label">${esc(s.condition)}</span></div>
+            <div class="need-meta">${esc(s.area)} <span>·</span> ${esc(s.sizeGroup || "Any")} <span>·</span> ${Number(s.reserved || 0)}/${Number(s.quantity)} reserved</div>
+          </div>
+          <div class="need-right">
+            <span class="priority ${avail > 0 ? "low" : "muted"}">● ${avail > 0 ? "Available" : "Fully reserved"}</span>
+            <div class="need-qty">${avail} left</div>
+          </div>
+        </article>`;
+      };
+      let html = openBundles.length ? openBundles.map(row).join("") : `<div class="empty-state">No available supply bundles right now. Add one to get a match moving.</div>`;
+      if (reservedBundles.length) html += `<div class="section-subhead">Fully reserved (${reservedBundles.length})</div>` + reservedBundles.map(row).join("");
+      $("#needs-list").innerHTML = html;
       return;
     }
+
     if (currentView === "deliveries") {
-      const active = state.deliveries.filter(d => ["RESERVED", "IN_TRANSIT"].includes(d.status));
-      $("#needs-list").innerHTML = active.length ? active.map(d => {
-        const s = state.supplies.find(x => x.id === d.supplyId), n = state.needs.find(x => x.id === d.needId);
+      const sorted = [...state.deliveries].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      const active = sorted.filter((d) => ["RESERVED", "IN_TRANSIT"].includes(d.status));
+      const past = sorted.filter((d) => ["DELIVERED", "CANCELLED"].includes(d.status));
+      const dRow = (d) => {
+        const s = state.supplies.find((x) => x.id === d.supplyId);
+        const n = state.needs.find((x) => x.id === d.needId);
+        const isActive = ["RESERVED", "IN_TRANSIT"].includes(d.status);
         const next = d.status === "RESERVED" ? "IN_TRANSIT" : "DELIVERED";
-        return `<article class="need-row"><div class="need-art">↗</div><div class="need-main"><div class="need-title">${escapeHtml(s?.category || "Supply")} → ${escapeHtml(n?.name || "Community need")}</div><div class="need-meta">${d.quantity} items <span>·</span> ${escapeHtml(d.volunteer || "Volunteer")} <span>·</span> ${formatStatus(d.status)}</div></div><div class="need-right"><button class="row-action" data-status="${escapeHtml(d.id)}" data-next="${next}">${next === "IN_TRANSIT" ? "Mark picked up" : "Confirm delivery"}</button></div></article>`;
-      }).join("") : `<div class="empty-state">No active deliveries yet. Match a supply bundle to a community need.</div>`;
+        const icon = d.status === "DELIVERED" ? "✓" : d.status === "CANCELLED" ? "×" : "↗";
+        return `<article class="need-row">
+          <div class="need-art ${d.status === "DELIVERED" ? "done" : d.status === "CANCELLED" ? "cancelled" : ""}">${icon}</div>
+          <div class="need-main">
+            <div class="need-title">${esc(s?.category || "Supply")} → ${esc(n?.name || "Community need")}</div>
+            <div class="need-meta">${d.quantity} items <span>·</span> ${esc(d.volunteer || "Volunteer")} <span>·</span> ${esc(s?.area || "?")} → ${esc(n?.area || "?")}</div>
+            ${renderTimeline(d)}
+          </div>
+          <div class="need-right">
+            <span class="priority ${d.status === "DELIVERED" ? "low" : d.status === "CANCELLED" ? "muted" : "high"}">● ${esc(formatStatus(d.status))}</span>
+            ${isActive ? `<div class="row-actions-group">
+              <button class="row-action" type="button" data-status="${esc(d.id)}" data-next="${next}">${next === "IN_TRANSIT" ? (lang === "hi" ? "पिकअप हुआ" : "Mark picked up") : (lang === "hi" ? "कन्फ़र्म डिलीवरी" : "Confirm delivery")}</button>
+              <button class="row-action-ghost" type="button" data-cancel="${esc(d.id)}">${lang === "hi" ? "रद्द करें" : "Cancel"}</button>
+            </div>` : ""}
+          </div>
+        </article>`;
+      };
+      let html = active.length ? active.map(dRow).join("") : `<div class="empty-state">No active deliveries right now. Match a bundle to a need to start one.</div>`;
+      if (past.length) html += `<div class="section-subhead">Completed &amp; cancelled (${past.length})</div>` + past.slice(0, 8).map(dRow).join("");
+      $("#needs-list").innerHTML = html;
       return;
     }
-    $("#needs-list").innerHTML = needs.length ? needs.slice(0, 4).map(needRow).join("") : `<div class="empty-state">Every listed need is matched. Add a supply bundle to keep warmth moving.</div>`;
+
+    // Overview or Needs
+    let needs = state.needs.filter((n) => openNeed(n) > 0);
+    if (currentArea !== "all") needs = needs.filter((n) => n.area === currentArea);
+    if (currentView === "overview") {
+      if (currentFilter === "blankets") needs = needs.filter((n) => n.category === "Blankets");
+      else if (currentFilter === "clothing") needs = needs.filter((n) => n.category === "Warm jackets" || n.category === "Thermal wear");
+      else if (currentFilter === "urgent") needs = needs.filter((n) => n.priority === "Urgent");
+    }
+    needs.sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority) || (rankMatches(b)[0]?.score || 0) - (rankMatches(a)[0]?.score || 0));
+
+    const limit = currentView === "overview" && !showAllOverview && currentFilter === "all" && currentArea === "all" ? 6 : needs.length;
+    const shown = needs.slice(0, limit);
+    $("#needs-list").innerHTML = shown.length ? shown.map(needRow).join("") : `<div class="empty-state">No matching open needs for this filter.</div>`;
+
+    if (currentView === "overview" && needs.length > 6 && currentFilter === "all" && currentArea === "all") {
+      footer.classList.remove("hidden");
+      $("#toggle-show-all").textContent = showAllOverview ? "Show fewer" : `Show all ${needs.length} open needs →`;
+    }
   }
+
   function renderActivity() {
-    const latest = [...state.deliveries].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
-    $("#activity-list").innerHTML = latest.length ? latest.map(d => {
-      const s = state.supplies.find(x => x.id === d.supplyId), n = state.needs.find(x => x.id === d.needId);
-      const ago = Math.max(1, Math.round((Date.now() - d.updatedAt) / 60000));
-      return `<div class="activity-row"><div class="activity-icon">${d.status === "DELIVERED" ? "✓" : "↗"}</div><div class="activity-copy"><strong>${escapeHtml(s?.category || "Supplies")}</strong> ${d.status === "DELIVERED" ? "delivered to" : "on the way to"} ${escapeHtml(n?.name || "a community need")}</div><div class="activity-time">${ago < 60 ? `${ago}m ago` : `${Math.floor(ago / 60)}h ago`}</div></div>`;
+    const latest = [...state.deliveries].sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0)).slice(0, 4);
+    $("#activity-list").innerHTML = latest.length ? latest.map((d) => {
+      const s = state.supplies.find((x) => x.id === d.supplyId);
+      const n = state.needs.find((x) => x.id === d.needId);
+      const cls = d.status === "CANCELLED" ? "cancelled" : d.status === "IN_TRANSIT" ? "transit" : "";
+      const verb = d.status === "DELIVERED" ? "delivered to" : d.status === "CANCELLED" ? "cancelled for" : d.status === "IN_TRANSIT" ? "on the way to" : "reserved for";
+      return `<div class="activity-row"><div class="activity-icon ${cls}">${d.status === "DELIVERED" ? "✓" : d.status === "CANCELLED" ? "×" : "↗"}</div><div class="activity-copy"><strong>${esc(d.quantity)} ${esc(s?.category || "items")}</strong> ${verb} ${esc(n?.name || "a group")} · ${esc(d.volunteer || "Volunteer")}</div><div class="activity-time">${formatAgo(d.updatedAt)}</div></div>`;
     }).join("") : `<div class="activity-empty">Your first delivery will show up here.</div>`;
+
+    // Notifications popover
+    const activeCount = state.deliveries.filter((d) => ["RESERVED", "IN_TRANSIT"].includes(d.status)).length;
+    $("#notif-dot").classList.toggle("hidden", activeCount === 0);
+    $("#notif-list").innerHTML = latest.length ? latest.map((d) => {
+      const s = state.supplies.find((x) => x.id === d.supplyId);
+      const n = state.needs.find((x) => x.id === d.needId);
+      return `<div class="notif-item"><strong>${esc(formatStatus(d.status))}:</strong> ${d.quantity} ${esc(s?.category || "items")} → ${esc(n?.name || "group")}<span>${esc(d.volunteer || "Volunteer")} · ${formatAgo(d.updatedAt)}</span></div>`;
+    }).join("") : `<div class="notif-item">No recent updates yet.</div>`;
   }
+
   function render() {
-    const open = state.needs.filter(n => openNeed(n) > 0).length;
-    const availableBundles = state.supplies.filter(s => available(s) > 0).length;
-    const moving = state.deliveries.filter(d => ["RESERVED", "IN_TRANSIT"].includes(d.status)).length;
-    const delivered = state.deliveries.filter(d => d.status === "DELIVERED").reduce((sum, d) => sum + Number(d.quantity), 0);
+    populateAreaFilter();
+    const open = state.needs.filter((n) => openNeed(n) > 0).length;
+    const availableBundles = state.supplies.filter((s) => available(s) > 0).length;
+    const moving = state.deliveries.filter((d) => ["RESERVED", "IN_TRANSIT"].includes(d.status)).length;
+    const delivered = state.deliveries.filter((d) => d.status === "DELIVERED").reduce((sum, d) => sum + Number(d.quantity || 0), 0);
     $("#stat-supplies").textContent = availableBundles;
     $("#stat-needs").textContent = open;
     $("#stat-moving").textContent = moving;
@@ -113,86 +377,475 @@
     $("#match-count").textContent = matchCount();
     $("#filter-all-count").textContent = open;
     $("#delivery-nav-count").textContent = moving;
-    document.querySelectorAll(".filter-chip[data-filter]").forEach(chip => chip.classList.toggle("selected", chip.dataset.filter === currentFilter));
+
+    $$(".filter-chip[data-filter]").forEach((c) => c.classList.toggle("selected", c.dataset.filter === currentFilter));
+    $("#filter-bar").classList.toggle("hidden", currentView === "deliveries");
     $(".filter-row").classList.toggle("hidden", currentView !== "overview");
-    renderNeeds(); renderActivity();
-    const titles = { overview: "Overview", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" };
-    $("#breadcrumb-current").textContent = titles[currentView];
-    document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.view === currentView));
-    const title = currentView === "overview" ? "Needs near you" : titles[currentView];
-    $(".needs-panel h2").textContent = title;
-    $(".needs-panel .section-kicker").textContent = currentView === "deliveries" ? "VOLUNTEER DELIVERY BOARD" : currentView === "supplies" ? "WINTER ESSENTIALS AVAILABLE" : currentView === "needs" ? "COMMUNITY REQUESTS" : "WHERE WARMTH IS NEEDED";
+    $("#breadcrumb-current").textContent = t("viewTitles")[currentView];
+    $("#panel-title").textContent = t("panelTitles")[currentView];
+    $("#panel-kicker").textContent = t("panelKickers")[currentView];
+    $("#panel-cta").classList.toggle("hidden", currentView === "needs");
+    $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.view === currentView));
+
+    renderMainList();
+    renderActivity();
+    updateRaceTargetLabel();
   }
+
   function toast(message) {
-    const el = $("#toast"); el.textContent = message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    const el = $("#toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
   }
-  async function claim(needId) {
-    const need = state.needs.find(n => n.id === needId), supply = need && matchingSupply(need)[0];
-    if (!need || !supply) return toast("That match is no longer available.");
-    const quantity = Math.min(available(supply), openNeed(need));
-    try {
-      if (apiBaseUrl) state = await api("/claim", "POST", { needId, supplyId: supply.id, quantity });
-      else {
-        supply.reserved = Number(supply.reserved || 0) + quantity;
-        need.fulfilled = Number(need.fulfilled || 0) + quantity;
-        if (openNeed(need) === 0) need.status = "FULFILLED";
-        state.deliveries.push({ id: `d-${Date.now()}`, supplyId: supply.id, needId: need.id, quantity, status: "RESERVED", volunteer: "Demo volunteer", updatedAt: Date.now(), demo: true });
-        persistLocal();
+
+  // Deterministic Hinglish/English WhatsApp Parser
+  function parseQuickMessage(raw) {
+    const text = String(raw || "").trim();
+    const low = text.toLowerCase();
+    const supplyCue = /\b(have|available|donating|donate|giving|extra|spare|offering|bundle|de rahe|hai mere|available hai)\b/.test(low);
+    const needCue = /\b(need|needed|needs|chahiye|chahie|require|required|looking for|shortage|shelter|urgent|lagengi|lagenge)\b/.test(low);
+    const type = needCue && !supplyCue ? "need" : supplyCue && !needCue ? "supply" : (low.includes("chahiye") || low.includes("need") ? "need" : "supply");
+
+    let category = "Blankets";
+    if (/(jacket|coat|hoodie|blazer)/.test(low)) category = "Warm jackets";
+    else if (/(thermal|inner|warmer|sweater|woollen|woolen)/.test(low)) category = "Thermal wear";
+    else if (/(kit|glove|cap|muffler|sock|beanie|winter kit)/.test(low)) category = "Winter kits";
+    else if (/(blanket|kambal|razai|quilt|shawl)/.test(low)) category = "Blankets";
+
+    const qtyMatch = text.match(/\b([1-9]\d?|100)\b/);
+    const quantity = qtyMatch ? Math.min(100, Math.max(1, Number(qtyMatch[1]))) : 5;
+
+    let priority = "Normal";
+    if (/(urgent|asap|turant|emergency|tonight|aaj raat|freezing|immediately)/.test(low)) priority = "Urgent";
+    else if (/(high|soon|jaldi|tomorrow|kal|priority)/.test(low)) priority = "High";
+
+    let neededBy = "Tomorrow";
+    if (/(tonight|aaj|today|turant|immediately)/.test(low)) neededBy = "Today";
+    else if (/(tomorrow|kal)/.test(low)) neededBy = "Tomorrow";
+    else if (/(week|hafte|weekend)/.test(low)) neededBy = "This week";
+
+    let sizeGroup = "Any";
+    if (/(infant|baby|newborn|toddler)/.test(low)) sizeGroup = "Infant";
+    else if (/(child|kid|kids|bachh|children|boy|girl)/.test(low)) sizeGroup = "Child";
+    else if (/(adult|men|women|gents|ladies|bade)/.test(low)) sizeGroup = "Adult";
+
+    let area = "North Campus";
+    const knownAreas = ["North Campus", "Riverside", "Old Town", "East Market", "South Gate", "Central Station", "City Center"];
+    const knownHit = knownAreas.find((a) => low.includes(a.toLowerCase()));
+    if (knownHit) {
+      area = knownHit;
+    } else {
+      const m = text.match(/\b(?:in|at|near|from)\s+([A-Za-z][A-Za-z\s]{2,26})/i) || text.match(/([A-Za-z][A-Za-z\s]{2,24})\s+(?:mein|me|ke paas)\b/i);
+      if (m) {
+        const cleaned = m[1].replace(/\b(urgent|today|tomorrow|tonight|aaj|kal|please|pls|bhai|ji|for|need|have|blankets|jackets|thermal|kits|adult|child|new|gently|used)\b.*/i, "").trim();
+        if (cleaned.length >= 3) area = cleaned.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 40);
       }
-      render(); toast(`${quantity} ${supply.category.toLowerCase()} reserved for ${need.name}.`);
-    } catch (error) { toast(error.message || "Could not claim this match. Refresh and try again."); }
+    }
+
+    const condition = /(used|old|second hand|pre-loved|puran|gently)/.test(low) ? "Gently used" : "New";
+    const name = `${area} Community Group`;
+    return { type, category, quantity, priority, neededBy, sizeGroup, area, condition, name };
   }
+
+  function openParsedModal(parsed) {
+    if (parsed.type === "supply") {
+      const form = $("#supply-form");
+      form.category.value = parsed.category;
+      form.quantity.value = parsed.quantity;
+      form.condition.value = parsed.condition;
+      form.area.value = parsed.area;
+      form.sizeGroup.value = parsed.sizeGroup;
+      $("#form-error").textContent = "";
+      const note = $("#supply-parse-note");
+      note.textContent = `Parsed: Supply · ${parsed.category} · Qty ${parsed.quantity} · ${parsed.condition} · ${parsed.area} · ${parsed.sizeGroup}`;
+      note.classList.remove("hidden");
+      $("#supply-dialog").showModal();
+    } else {
+      const form = $("#need-form");
+      form.name.value = parsed.name;
+      form.category.value = parsed.category;
+      form.quantity.value = parsed.quantity;
+      form.priority.value = parsed.priority;
+      form.area.value = parsed.area;
+      form.neededBy.value = parsed.neededBy;
+      form.sizeGroup.value = parsed.sizeGroup;
+      $("#need-form-error").textContent = "";
+      const note = $("#need-parse-note");
+      note.textContent = `Parsed: Need · ${parsed.category} · Qty ${parsed.quantity} · ${parsed.priority} · ${parsed.area} · ${parsed.neededBy}`;
+      note.classList.remove("hidden");
+      $("#need-dialog").showModal();
+    }
+  }
+
+  // Claim Modal
+  function openClaimModal(needId) {
+    const need = state.needs.find((n) => n.id === needId);
+    const ranked = need ? rankMatches(need) : [];
+    if (!need || !ranked.length) return toast("No compatible bundle available right now.");
+    activeClaimNeedId = needId;
+    const rem = openNeed(need);
+    $("#claim-need-title").textContent = `Match for ${need.name}`;
+    $("#claim-need-summary").textContent = `${rem} ${need.category.toLowerCase()} needed in ${need.area} · Size: ${need.sizeGroup || "Any"} · Priority: ${need.priority} · By: ${need.neededBy || "Tomorrow"}`;
+    $("#claim-bundle-list").innerHTML = ranked.map((r, idx) => `
+      <label class="bundle-option ${idx === 0 ? "selected" : ""}">
+        <input type="radio" name="supplyId" value="${esc(r.supply.id)}" ${idx === 0 ? "checked" : ""} />
+        <div class="bundle-meta">
+          <div class="bundle-top">
+            <strong>${esc(r.supply.category)} · ${esc(r.supply.area)}</strong>
+            <span class="score-pill">Score ${r.score}</span>
+          </div>
+          <div class="bundle-sub">${r.avail} available · ${esc(r.supply.condition)} · Size: ${esc(r.supply.sizeGroup || "Any")}</div>
+          <div class="reason-tags">${r.reasons.map((x) => `<span class="reason-tag">${esc(x)}</span>`).join("")}</div>
+        </div>
+      </label>`).join("");
+    $("#claim-volunteer").value = localStorage.getItem(volunteerKey) || "Aviral (Demo)";
+    const firstAvail = ranked[0].avail;
+    const qtyInput = $("#claim-quantity");
+    qtyInput.max = Math.min(firstAvail, rem);
+    qtyInput.value = Math.min(firstAvail, rem);
+    $("#claim-qty-hint").textContent = `Max ${Math.min(firstAvail, rem)} for this bundle (partial delivery supported — remaining stays open).`;
+    $("#claim-form-error").textContent = "";
+    $("#claim-submit-btn").disabled = false;
+    $("#claim-dialog").showModal();
+  }
+
+  // Delivery Actions
   async function updateStatus(deliveryId, nextStatus) {
     try {
-      if (apiBaseUrl) state = await api("/status", "POST", { deliveryId, status: nextStatus });
-      else {
-        const d = state.deliveries.find(x => x.id === deliveryId); if (!d) return;
-        d.status = nextStatus; d.updatedAt = Date.now();
-        if (nextStatus === "DELIVERED") {
-          const s = state.supplies.find(x => x.id === d.supplyId); if (s) s.status = available(s) ? "AVAILABLE" : "DELIVERED";
-        }
+      if (apiBaseUrl) {
+        state = await api("/status", "POST", { deliveryId, status: nextStatus });
+      } else {
+        const d = state.deliveries.find((x) => x.id === deliveryId);
+        if (!d) return;
+        d.status = nextStatus;
+        d.updatedAt = Date.now();
+        d.events = [...(d.events || []), { status: nextStatus, at: d.updatedAt, actor: d.volunteer }];
         persistLocal();
       }
-      render(); toast(nextStatus === "DELIVERED" ? "Delivery confirmed. Thank you for showing up." : "Pickup recorded. One step closer.");
-    } catch (error) { toast(error.message || "Could not update delivery status."); }
+      render();
+      toast(nextStatus === "DELIVERED" ? "Delivery confirmed. Warmth reached its destination." : "Pickup recorded. One step closer.");
+    } catch (error) {
+      toast(error.message || "Could not update delivery status.");
+    }
   }
-  document.addEventListener("click", event => {
+
+  async function cancelDelivery(deliveryId) {
+    try {
+      if (apiBaseUrl) {
+        state = await api("/cancel", "POST", { deliveryId });
+      } else {
+        const d = state.deliveries.find((x) => x.id === deliveryId);
+        if (!d || !["RESERVED", "IN_TRANSIT"].includes(d.status)) return;
+        const s = state.supplies.find((x) => x.id === d.supplyId);
+        const n = state.needs.find((x) => x.id === d.needId);
+        if (s) { s.reserved = Math.max(0, Number(s.reserved || 0) - Number(d.quantity)); s.status = "AVAILABLE"; }
+        if (n) { n.fulfilled = Math.max(0, Number(n.fulfilled || 0) - Number(d.quantity)); n.status = "OPEN"; }
+        d.status = "CANCELLED";
+        d.updatedAt = Date.now();
+        d.events = [...(d.events || []), { status: "CANCELLED", at: d.updatedAt, actor: "Coordinator" }];
+        persistLocal();
+      }
+      render();
+      toast("Delivery cancelled and bundle stock restored atomically.");
+    } catch (error) {
+      toast(error.message || "Could not cancel delivery.");
+    }
+  }
+
+  // AWS Health & Live Double-Claim Race Test
+  function pickRaceTarget() {
+    if (!state) return null;
+    for (const n of state.needs) {
+      if (openNeed(n) <= 0) continue;
+      const matches = rankMatches(n);
+      if (matches.length) {
+        const best = matches[0];
+        const qty = Math.min(best.avail, openNeed(n));
+        if (qty >= 1) return { need: n, supply: best.supply, qty };
+      }
+    }
+    return null;
+  }
+  function updateRaceTargetLabel() {
+    const target = pickRaceTarget();
+    const copy = $("#race-target-copy");
+    if (!copy) return;
+    if (!target) {
+      copy.textContent = "Add at least one matching supply bundle and open need to run a live race test.";
+      $("#run-race-btn").disabled = true;
+    } else {
+      copy.textContent = `Target: ${target.qty} ${target.supply.category} (${target.supply.area}) → ${target.need.name}. Fires 2 simultaneous POST /claim calls.`;
+      $("#run-race-btn").disabled = false;
+    }
+  }
+
+  async function pingHealth() {
+    const title = $("#health-status-title");
+    const meta = $("#health-status-meta");
+    if (!apiBaseUrl) {
+      title.textContent = "Local Sample Mode (No API URL configured)";
+      meta.textContent = "Set apiBaseUrl in config.js to connect to AWS API Gateway.";
+      return;
+    }
+    title.textContent = "Pinging AWS…";
+    try {
+      const out = await apiRaw("/health", "GET");
+      if (out.ok) {
+        setConnection("online", `AWS connected · ${out.latency}ms`);
+        title.textContent = `● Connected · ${out.latency} ms`;
+        meta.textContent = `Region: ${out.data.region || "ap-south-1"} · ${apiBaseUrl}`;
+      } else {
+        setConnection("offline", `AWS HTTP ${out.status}`);
+        title.textContent = `HTTP ${out.status}`;
+        meta.textContent = apiBaseUrl;
+      }
+    } catch (err) {
+      setConnection("offline", "AWS offline");
+      title.textContent = "Could not reach API Gateway";
+      meta.textContent = err.message;
+    }
+  }
+
+  function openAwsModal() {
+    updateRaceTargetLabel();
+    $("#aws-dialog").showModal();
+    pingHealth();
+  }
+
+  async function runRaceTest() {
+    const target = pickRaceTarget();
+    if (!target) return toast("Add a compatible supply & need first.");
+    if (!apiBaseUrl) {
+      return toast("Connect the deployed AWS API to run the live concurrency race test.");
+    }
+    const btn = $("#run-race-btn");
+    const results = $("#race-results");
+    const cleanup = $("#race-cleanup");
+    btn.disabled = true;
+    cleanup.classList.add("hidden");
+    results.classList.remove("hidden");
+    results.innerHTML = `<div class="race-card"><strong>Volunteer A</strong><div class="race-detail">Sending concurrent POST /claim…</div></div><div class="race-card"><strong>Volunteer B</strong><div class="race-detail">Sending concurrent POST /claim…</div></div>`;
+
+    const payloadA = { needId: target.need.id, supplyId: target.supply.id, quantity: target.qty, volunteer: "Race Test A" };
+    const payloadB = { needId: target.need.id, supplyId: target.supply.id, quantity: target.qty, volunteer: "Race Test B" };
+
+    const [resA, resB] = await Promise.all([
+      apiRaw("/claim", "POST", payloadA),
+      apiRaw("/claim", "POST", payloadB)
+    ]);
+
+    const card = (label, r) => {
+      const cls = r.ok ? "ok" : "blocked";
+      const code = r.ok ? `HTTP ${r.status} · RESERVED` : `HTTP ${r.status} · BLOCKED`;
+      const detail = r.ok
+        ? `Won atomic lock in ${r.latency} ms. Delivery created (${r.data.claim?.deliveryId?.slice(0, 8) || "ok"}).`
+        : `${esc(r.data.message || "Blocked by DynamoDB TransactWriteCommand.")} (${r.latency} ms)`;
+      return `<div class="race-card ${cls}"><strong>${label}</strong><div class="race-code">${code}</div><div class="race-detail">${detail}</div></div>`;
+    };
+    results.innerHTML = card("Volunteer A", resA) + card("Volunteer B", resB);
+
+    const winner = resA.ok ? resA : resB.ok ? resB : null;
+    if (winner?.data?.claim?.deliveryId) {
+      lastRaceDeliveryId = winner.data.claim.deliveryId;
+      $("#race-cleanup-copy").textContent = `1 request succeeded, 1 blocked! Restore ${target.qty} ${target.supply.category.toLowerCase()} atomically?`;
+      cleanup.classList.remove("hidden");
+    }
+    await refresh();
+    btn.disabled = false;
+  }
+
+  // Event Listeners
+  document.addEventListener("click", (event) => {
     const nav = event.target.closest("[data-view]");
     const go = event.target.closest("[data-go]");
     const filter = event.target.closest("[data-filter]");
-    const claimButton = event.target.closest("[data-claim]");
-    const statusButton = event.target.closest("[data-status]");
+    const claimOpen = event.target.closest("[data-open-claim]");
+    const statusBtn = event.target.closest("[data-status]");
+    const cancelBtn = event.target.closest("[data-cancel]");
+    const langBtn = event.target.closest("[data-lang]");
+    const sampleBtn = event.target.closest("[data-sample]");
+
     if (nav) { currentView = nav.dataset.view; render(); }
     if (go) { currentView = go.dataset.go; render(); }
     if (filter) { currentFilter = filter.dataset.filter; render(); }
-    if (claimButton) claim(claimButton.dataset.claim);
-    if (statusButton) updateStatus(statusButton.dataset.status, statusButton.dataset.next);
+    if (claimOpen) openClaimModal(claimOpen.dataset.openClaim);
+    if (statusBtn) updateStatus(statusBtn.dataset.status, statusBtn.dataset.next);
+    if (cancelBtn) cancelDelivery(cancelBtn.dataset.cancel);
+    if (langBtn) {
+      lang = langBtn.dataset.lang;
+      localStorage.setItem(langKey, lang);
+      applyLanguage();
+    }
+    if (sampleBtn) {
+      $("#quick-paste-input").value = sampleBtn.dataset.sample === "need"
+        ? "North Campus mein 6 blankets chahiye urgent aaj raat"
+        : "Have 8 gently used adult warm jackets near Riverside";
+      $("#quick-paste-input").focus();
+    }
+
+    // Close popovers when clicking outside
+    if (!event.target.closest("#notif-btn") && !event.target.closest("#notif-popover")) {
+      $("#notif-popover").classList.add("hidden");
+      $("#notif-btn").setAttribute("aria-expanded", "false");
+    }
+    if (!event.target.closest("#activity-menu-btn") && !event.target.closest("#activity-menu")) {
+      $("#activity-menu").classList.add("hidden");
+      $("#activity-menu-btn").setAttribute("aria-expanded", "false");
+    }
   });
-  $("#open-supply-modal").addEventListener("click", () => $("#supply-dialog").showModal());
-  $("#open-need-modal").addEventListener("click", () => $("#need-dialog").showModal());
+
+  $("#area-filter").addEventListener("change", (e) => { currentArea = e.target.value; render(); });
+  $("#toggle-show-all").addEventListener("click", () => { showAllOverview = !showAllOverview; render(); });
+  $("#open-supply-modal").addEventListener("click", () => { $("#form-error").textContent = ""; $("#supply-parse-note").classList.add("hidden"); $("#supply-dialog").showModal(); });
+  $("#open-need-modal").addEventListener("click", () => { $("#need-form-error").textContent = ""; $("#need-parse-note").classList.add("hidden"); $("#need-dialog").showModal(); });
+  $("#open-help-modal").addEventListener("click", openAwsModal);
+  $("#open-status-modal").addEventListener("click", openAwsModal);
+  $("#open-race-modal").addEventListener("click", openAwsModal);
+  $("#close-aws-modal").addEventListener("click", () => $("#aws-dialog").close());
+  $("#ping-health-btn").addEventListener("click", pingHealth);
+  $("#run-race-btn").addEventListener("click", runRaceTest);
+  $("#race-undo-btn").addEventListener("click", async () => {
+    if (!lastRaceDeliveryId) return;
+    await cancelDelivery(lastRaceDeliveryId);
+    lastRaceDeliveryId = null;
+    $("#race-cleanup").classList.add("hidden");
+    updateRaceTargetLabel();
+  });
+
+  $("#notif-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const pop = $("#notif-popover");
+    const open = pop.classList.toggle("hidden") === false;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  });
+  $("#notif-refresh").addEventListener("click", refresh);
+  $("#activity-menu-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const menu = $("#activity-menu");
+    const open = menu.classList.toggle("hidden") === false;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  });
+  $("#menu-refresh").addEventListener("click", () => { $("#activity-menu").classList.add("hidden"); refresh(); toast("Synced with AWS."); });
+  $("#menu-copy-summary").addEventListener("click", async () => {
+    $("#activity-menu").classList.add("hidden");
+    const avail = state.supplies.filter((s) => available(s) > 0).length;
+    const open = state.needs.filter((n) => openNeed(n) > 0).length;
+    const moving = state.deliveries.filter((d) => ["RESERVED", "IN_TRANSIT"].includes(d.status)).length;
+    const delivered = state.deliveries.filter((d) => d.status === "DELIVERED").reduce((sum, d) => sum + Number(d.quantity || 0), 0);
+    const txt = `WarmLink Summary (synthetic demo data): ${avail} available supply bundles, ${open} open needs, ${moving} deliveries in progress, ${delivered} items delivered.`;
+    try { await navigator.clipboard.writeText(txt); toast("Non-PII impact summary copied."); }
+    catch { toast(txt); }
+  });
   $("#banner-dismiss").addEventListener("click", () => $("#mode-banner").classList.add("hidden"));
-  $("#supply-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+
+  $("#quick-paste-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const msg = $("#quick-paste-input").value.trim();
+    if (!msg) return toast("Paste a short message or click a sample chip.");
+    openParsedModal(parseQuickMessage(msg));
+  });
+
+  $("#claim-bundle-list").addEventListener("change", (e) => {
+    const radio = e.target.closest('input[name="supplyId"]');
+    if (!radio || !activeClaimNeedId) return;
+    $$(".bundle-option").forEach((el) => el.classList.toggle("selected", el.contains(radio)));
+    const need = state.needs.find((n) => n.id === activeClaimNeedId);
+    const supply = state.supplies.find((s) => s.id === radio.value);
+    if (need && supply) {
+      const cap = Math.min(available(supply), openNeed(need));
+      $("#claim-quantity").max = cap;
+      $("#claim-quantity").value = cap;
+      $("#claim-qty-hint").textContent = `Max ${cap} for this bundle (partial delivery supported — remaining stays open).`;
+    }
+  });
+
+  $("#claim-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const supplyId = form.get("supplyId");
+    const volunteer = String(form.get("volunteer") || "").trim().slice(0, 40) || "Demo volunteer";
+    const quantity = Number(form.get("quantity"));
+    const need = state.needs.find((n) => n.id === activeClaimNeedId);
+    const supply = state.supplies.find((s) => s.id === supplyId);
+    if (!need || !supply || !Number.isInteger(quantity) || quantity < 1 || quantity > Math.min(available(supply), openNeed(need))) {
+      $("#claim-form-error").textContent = "Choose a compatible bundle and a valid quantity.";
+      return;
+    }
+    localStorage.setItem(volunteerKey, volunteer);
+    const btn = $("#claim-submit-btn");
+    btn.disabled = true;
+    try {
+      if (apiBaseUrl) {
+        state = await api("/claim", "POST", { needId: need.id, supplyId: supply.id, quantity, volunteer });
+      } else {
+        supply.reserved = Number(supply.reserved || 0) + quantity;
+        if (available(supply) === 0) supply.status = "RESERVED_FULL";
+        need.fulfilled = Number(need.fulfilled || 0) + quantity;
+        if (openNeed(need) === 0) need.status = "FULFILLED";
+        const now = Date.now();
+        state.deliveries.push({ id: `d-${now}`, supplyId: supply.id, needId: need.id, quantity, status: "RESERVED", volunteer, updatedAt: now, demo: true, events: [{ status: "RESERVED", at: now, actor: volunteer }] });
+        persistLocal();
+      }
+      $("#claim-dialog").close();
+      currentView = "deliveries";
+      render();
+      toast(`${quantity} ${supply.category.toLowerCase()} reserved for ${need.name} by ${volunteer}.`);
+    } catch (err) {
+      $("#claim-form-error").textContent = err.message || "Could not claim this match.";
+      if (err.status === 409) refresh();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("#supply-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
     const supply = { category: form.get("category"), quantity: Number(form.get("quantity")), condition: form.get("condition"), area: form.get("area").trim(), sizeGroup: form.get("sizeGroup") };
-    if (!supply.quantity || supply.quantity < 1 || !supply.area) { $("#form-error").textContent = "Add a valid quantity and a general pickup area."; return; }
+    if (!Number.isInteger(supply.quantity) || supply.quantity < 1 || supply.quantity > 100 || !supply.area) {
+      $("#form-error").textContent = "Add a valid quantity (1–100) and a general pickup area.";
+      return;
+    }
     try {
       if (apiBaseUrl) state = await api("/supplies", "POST", supply);
       else { state.supplies.unshift({ ...supply, id: `s-${Date.now()}`, reserved: 0, status: "AVAILABLE", demo: true }); persistLocal(); }
-      event.currentTarget.reset(); $("#supply-dialog").close(); currentView = "supplies"; render(); toast("Your bundle is in the supply room.");
+      e.currentTarget.reset();
+      $("#supply-parse-note").classList.add("hidden");
+      $("#supply-dialog").close();
+      currentView = "supplies";
+      render();
+      toast("Your bundle is in the supply room.");
     } catch (error) { $("#form-error").textContent = error.message || "Could not add this bundle."; }
   });
-  $("#need-form").addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const need = { name: form.get("name").trim(), category: form.get("category"), quantity: Number(form.get("quantity")), priority: form.get("priority"), area: form.get("area").trim(), sizeGroup: form.get("sizeGroup"), neededBy: "Tomorrow" };
-    if (!need.name || !need.quantity || need.quantity < 1 || !need.area) { $("#need-form-error").textContent = "Add a group name, valid quantity, and general delivery area."; return; }
+
+  $("#need-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const need = { name: form.get("name").trim(), category: form.get("category"), quantity: Number(form.get("quantity")), priority: form.get("priority"), area: form.get("area").trim(), sizeGroup: form.get("sizeGroup"), neededBy: form.get("neededBy") || "Tomorrow" };
+    if (!need.name || !Number.isInteger(need.quantity) || need.quantity < 1 || need.quantity > 100 || !need.area) {
+      $("#need-form-error").textContent = "Add a group name, valid quantity (1–100), and general delivery area.";
+      return;
+    }
     try {
       if (apiBaseUrl) state = await api("/needs", "POST", need);
       else { state.needs.unshift({ ...need, id: `n-${Date.now()}`, fulfilled: 0, status: "OPEN", demo: true }); persistLocal(); }
-      event.currentTarget.reset(); $("#need-dialog").close(); currentView = "needs"; render(); toast("The community need is posted.");
+      e.currentTarget.reset();
+      $("#need-parse-note").classList.add("hidden");
+      $("#need-dialog").close();
+      currentView = "needs";
+      render();
+      toast("The community need is posted.");
     } catch (error) { $("#need-form-error").textContent = error.message || "Could not post this need."; }
   });
-  if (!apiBaseUrl) { loadLocal(); $("#mode-banner").classList.remove("hidden"); render(); }
+
+  // Backdrop click closes dialogs cleanly
+  $$("dialog.modal").forEach((dlg) => {
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  });
+
+  applyLanguage();
+  if (!apiBaseUrl) { loadLocal(); setConnection("demo", "Sample workspace"); render(); }
   else refresh();
 })();

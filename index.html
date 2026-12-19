@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f3ed" />
-    <meta name="description" content="WarmLink helps neighborhood volunteers get winter essentials where they are needed." />
+    <meta name="theme-color" content="#fbfaf7" />
+    <meta name="description" content="WarmLink turns messy winter-drive chats into atomic, double-claim-proof deliveries powered by AWS." />
     <title>WarmLink — warmth moves together</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,80 +15,280 @@
     <div class="app-shell">
       <aside class="sidebar">
         <a class="brand" href="#top" aria-label="WarmLink home"><span class="brand-mark">w</span><span>warmlink<span class="brand-dot">.</span></span></a>
-        <div class="season-label"><span class="pulse"></span> WINTER RESPONSE <span class="season-year">2026</span></div>
+        <div class="season-label"><span class="pulse"></span> <span data-i18n="seasonLabel">WINTER RESPONSE</span> <span class="season-year">2026</span></div>
         <nav class="nav-list" aria-label="Main navigation">
-          <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Overview</button>
-          <button class="nav-item" data-view="supplies"><span class="nav-icon">▧</span> Supply room</button>
-          <button class="nav-item" data-view="needs"><span class="nav-icon">♡</span> Community needs</button>
-          <button class="nav-item" data-view="deliveries"><span class="nav-icon">↗</span> Deliveries <span class="nav-count" id="delivery-nav-count">0</span></button>
+          <button class="nav-item active" data-view="overview" title="Overview"><span class="nav-icon">◫</span> <span class="nav-text" data-i18n="navOverview">Overview</span></button>
+          <button class="nav-item" data-view="supplies" title="Supply room"><span class="nav-icon">▧</span> <span class="nav-text" data-i18n="navSupplies">Supply room</span></button>
+          <button class="nav-item" data-view="needs" title="Community needs"><span class="nav-icon">♡</span> <span class="nav-text" data-i18n="navNeeds">Community needs</span></button>
+          <button class="nav-item" data-view="deliveries" title="Deliveries"><span class="nav-icon">↗</span> <span class="nav-text" data-i18n="navDeliveries">Deliveries</span> <span class="nav-count" id="delivery-nav-count">0</span></button>
         </nav>
         <div class="sidebar-bottom">
-          <div class="sidebar-note"><div class="note-icon">✳</div><div><strong>A little warmth goes far.</strong><span>Every bundle is one less cold night.</span></div></div>
-          <div class="profile"><div class="avatar">V</div><div class="profile-copy"><strong>VibeCoders</strong><span>Community team</span></div><span class="profile-menu">•••</span></div>
+          <div class="sidebar-note"><div class="note-icon">✳</div><div><strong data-i18n="noteTitle">A little warmth goes far.</strong><span data-i18n="noteBody">Every bundle is one less cold night.</span></div></div>
+          <div class="profile"><div class="avatar">V</div><div class="profile-copy"><strong>VibeCoders</strong><span data-i18n="teamSub">Winter Hacks 2026</span></div></div>
         </div>
       </aside>
 
       <main id="top" class="main-content">
         <header class="topbar">
-          <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-current">Overview</strong></div>
-          <div class="top-actions"><div class="demo-indicator"><span></span><span id="connection-label">Sample workspace</span></div><button class="icon-button" aria-label="Notifications">♧<i></i></button><button class="help-button">Need help?</button></div>
+          <div class="breadcrumb"><span data-i18n="workspace">Workspace</span> <span>/</span> <strong id="breadcrumb-current">Overview</strong></div>
+          <div class="top-actions">
+            <div class="lang-toggle" role="group" aria-label="Language switcher">
+              <button class="lang-btn active" data-lang="en" type="button">EN</button>
+              <button class="lang-btn" data-lang="hi" type="button">हिं</button>
+            </div>
+            <button class="demo-indicator" id="open-status-modal" type="button" title="View live AWS status and race test">
+              <span class="status-dot" id="connection-dot"></span>
+              <span id="connection-label">Sample workspace</span>
+            </button>
+            <div class="popover-anchor">
+              <button class="icon-button" id="notif-btn" type="button" aria-label="Notifications" aria-expanded="false">
+                <span aria-hidden="true">🔔</span><i id="notif-dot" class="hidden"></i>
+              </button>
+              <div class="popover hidden" id="notif-popover" role="region" aria-label="Recent delivery updates">
+                <div class="popover-head">
+                  <strong data-i18n="notifTitle">Recent updates</strong>
+                  <button class="text-link-btn" id="notif-refresh" type="button" data-i18n="refresh">Refresh</button>
+                </div>
+                <div class="popover-list" id="notif-list"></div>
+              </div>
+            </div>
+            <button class="help-button" id="open-help-modal" type="button" data-i18n="howAwsWorks">How AWS works</button>
+          </div>
         </header>
 
         <section class="welcome-row">
-          <div><div class="eyebrow">SATURDAY, DECEMBER 19 <span class="eyebrow-star">✳</span></div><h1>Good evening, team<span class="heading-period">.</span></h1><p class="welcome-copy">A neighborhood gets warmer when we show up for each other.</p></div>
-          <div class="welcome-actions"><button class="secondary-button" id="open-need-modal">＋ Post a need</button><button class="primary-button" id="open-supply-modal"><span>＋</span> List a supply bundle</button></div>
+          <div>
+            <div class="eyebrow"><span id="today-date">WINTER RESPONSE</span> <span class="eyebrow-star">✳</span></div>
+            <h1><span data-i18n="heroGreeting">Good evening, team</span><span class="heading-period">.</span></h1>
+            <p class="welcome-copy" data-i18n="heroSub">Turn messy chats into atomic, double-claim-proof winter deliveries.</p>
+          </div>
+          <div class="welcome-actions">
+            <button class="secondary-button" id="open-need-modal" type="button"><span>＋</span> <span data-i18n="postNeed">Post a need</span></button>
+            <button class="primary-button" id="open-supply-modal" type="button"><span>＋</span> <span data-i18n="listSupply">List a supply bundle</span></button>
+          </div>
         </section>
 
-        <div class="banner" id="mode-banner"><span class="banner-icon">✦</span><div><strong>Demo workspace</strong><span>You're exploring sample community data. No real people or organizations are represented.</span></div><button id="banner-dismiss" aria-label="Dismiss">×</button></div>
+        <div class="banner" id="mode-banner">
+          <span class="banner-icon">✦</span>
+          <div><strong id="banner-title">Demo workspace</strong><span id="banner-copy">You're exploring sample community data. No real people or organizations are represented.</span></div>
+          <button id="banner-dismiss" type="button" aria-label="Dismiss">×</button>
+        </div>
+
+        <section class="quick-paste-card" aria-label="Quick paste WhatsApp message">
+          <div class="qp-head">
+            <div>
+              <span class="section-kicker" data-i18n="qpKicker">QUICK PASTE · WHATSAPP → WARMLINK</span>
+              <p class="qp-sub" data-i18n="qpSub">Paste a raw English or Hinglish message to auto-fill a supply or need form (fast deterministic parser — review before saving).</p>
+            </div>
+            <div class="qp-samples">
+              <button class="sample-chip" type="button" data-sample="need" data-i18n="sampleNeed">Try need sample</button>
+              <button class="sample-chip" type="button" data-sample="supply" data-i18n="sampleSupply">Try supply sample</button>
+            </div>
+          </div>
+          <form class="qp-form" id="quick-paste-form">
+            <input id="quick-paste-input" type="text" maxlength="220" placeholder='e.g. "North Campus mein 10 blankets chahiye urgent aaj raat"' aria-label="Paste WhatsApp message" />
+            <button class="qp-submit" type="submit" data-i18n="parseFill">Parse &amp; Fill →</button>
+          </form>
+        </section>
 
         <section class="stat-grid" aria-label="Community impact">
-          <article class="stat-card"><div class="stat-head"><span>SUPPLY BUNDLES</span><span class="stat-icon green">▧</span></div><div class="stat-value" id="stat-supplies">—</div><div class="stat-foot"><span class="tiny-dot green-dot"></span> available to match</div></article>
-          <article class="stat-card"><div class="stat-head"><span>OPEN NEEDS</span><span class="stat-icon orange">♡</span></div><div class="stat-value" id="stat-needs">—</div><div class="stat-foot"><span class="tiny-dot orange-dot"></span> across the neighborhood</div></article>
-          <article class="stat-card"><div class="stat-head"><span>DELIVERIES MOVING</span><span class="stat-icon blue">↗</span></div><div class="stat-value" id="stat-moving">—</div><div class="stat-foot"><span class="tiny-dot blue-dot"></span> volunteers on the way</div></article>
-          <article class="stat-card impact-card"><div class="stat-head"><span>WARMTH DELIVERED</span><span class="stat-icon gold">✳</span></div><div class="stat-value" id="stat-delivered">—</div><div class="stat-foot"><span class="tiny-dot gold-dot"></span> bundles confirmed</div></article>
+          <article class="stat-card"><div class="stat-head"><span data-i18n="statSuppliesLabel">SUPPLY BUNDLES</span><span class="stat-icon green">▧</span></div><div class="stat-value" id="stat-supplies">—</div><div class="stat-foot"><span class="tiny-dot green-dot"></span> <span data-i18n="statSuppliesFoot">available to match</span></div></article>
+          <article class="stat-card"><div class="stat-head"><span data-i18n="statNeedsLabel">OPEN NEEDS</span><span class="stat-icon orange">♡</span></div><div class="stat-value" id="stat-needs">—</div><div class="stat-foot"><span class="tiny-dot orange-dot"></span> <span data-i18n="statNeedsFoot">across the neighborhood</span></div></article>
+          <article class="stat-card"><div class="stat-head"><span data-i18n="statMovingLabel">DELIVERIES MOVING</span><span class="stat-icon blue">↗</span></div><div class="stat-value" id="stat-moving">—</div><div class="stat-foot"><span class="tiny-dot blue-dot"></span> <span data-i18n="statMovingFoot">volunteers on the way</span></div></article>
+          <article class="stat-card impact-card"><div class="stat-head"><span data-i18n="statDeliveredLabel">WARMTH DELIVERED</span><span class="stat-icon gold">✳</span></div><div class="stat-value" id="stat-delivered">—</div><div class="stat-foot"><span class="tiny-dot gold-dot"></span> <span data-i18n="statDeliveredFoot">items confirmed</span></div></article>
         </section>
 
         <section class="content-grid">
           <div class="panel needs-panel">
-            <div class="panel-heading"><div><div class="section-kicker">WHERE WARMTH IS NEEDED</div><h2>Needs near you</h2></div><button class="text-button" data-go="needs">View all <span>→</span></button></div>
-            <div class="filter-row"><button class="filter-chip selected" data-filter="all">All needs <span id="filter-all-count">0</span></button><button class="filter-chip" data-filter="blankets">Blankets</button><button class="filter-chip" data-filter="clothing">Warm clothing</button><button class="filter-chip" data-filter="urgent">Urgent <span class="filter-alert">•</span></button></div>
+            <div class="panel-heading">
+              <div>
+                <div class="section-kicker" id="panel-kicker">WHERE WARMTH IS NEEDED</div>
+                <h2 id="panel-title">Needs near you</h2>
+              </div>
+              <button class="text-button" id="panel-cta" data-go="needs" type="button"><span data-i18n="viewAll">View all</span> <span>→</span></button>
+            </div>
+            <div class="filter-bar" id="filter-bar">
+              <div class="filter-row">
+                <button class="filter-chip selected" data-filter="all" type="button"><span data-i18n="filterAll">All needs</span> <span id="filter-all-count">0</span></button>
+                <button class="filter-chip" data-filter="blankets" type="button" data-i18n="filterBlankets">Blankets</button>
+                <button class="filter-chip" data-filter="clothing" type="button" data-i18n="filterClothing">Warm clothing</button>
+                <button class="filter-chip" data-filter="urgent" type="button"><span data-i18n="filterUrgent">Urgent</span> <span class="filter-alert">•</span></button>
+              </div>
+              <select class="area-select" id="area-filter" aria-label="Filter by area">
+                <option value="all">All areas</option>
+              </select>
+            </div>
             <div class="needs-list" id="needs-list"></div>
+            <div class="list-footer hidden" id="list-footer">
+              <button class="text-button" id="toggle-show-all" type="button">Show all</button>
+            </div>
           </div>
 
           <aside class="right-column">
-            <div class="match-card"><div class="match-top"><div><div class="section-kicker light-kicker">A GOOD MATCH</div><h2>Warmth is waiting.</h2></div><div class="match-spark">✳</div></div><p>These supplies could meet a nearby need today.</p><div class="match-count"><div class="match-avatars"><span>✿</span><span>⌂</span></div><div><strong id="match-count">—</strong><span>ready-to-make connections</span></div></div><button class="match-button" data-go="supplies">Explore matches <span>→</span></button><div class="match-decoration deco-one"></div><div class="match-decoration deco-two"></div></div>
-            <div class="panel activity-panel"><div class="panel-heading compact-heading"><div><div class="section-kicker">HAPPENING NOW</div><h2>Delivery activity</h2></div><button class="more-button" aria-label="More activity">•••</button></div><div class="activity-list" id="activity-list"></div><button class="activity-link" data-go="deliveries">See delivery board <span>→</span></button></div>
+            <div class="match-card">
+              <div class="match-top">
+                <div>
+                  <div class="section-kicker light-kicker" data-i18n="matchKicker">ATOMIC MATCHING ON AWS</div>
+                  <h2 data-i18n="matchHeading">Warmth is waiting.</h2>
+                </div>
+                <div class="match-spark">✳</div>
+              </div>
+              <p data-i18n="matchCopy">Ranked by area, size, and stock — protected by DynamoDB transactions.</p>
+              <div class="match-count">
+                <div class="match-avatars"><span>✿</span><span>⌂</span></div>
+                <div><strong id="match-count">—</strong><span data-i18n="matchReady">ready-to-claim connections</span></div>
+              </div>
+              <button class="match-button" data-go="supplies" type="button"><span data-i18n="exploreMatches">Explore supply room</span> <span>→</span></button>
+              <button class="race-trigger-button" id="open-race-modal" type="button"><span data-i18n="raceBtn">⚡ Test double-claim protection</span> <span>→</span></button>
+              <div class="match-decoration deco-one"></div>
+              <div class="match-decoration deco-two"></div>
+            </div>
+
+            <div class="panel activity-panel">
+              <div class="panel-heading compact-heading">
+                <div>
+                  <div class="section-kicker" data-i18n="activityKicker">HAPPENING NOW</div>
+                  <h2 data-i18n="activityTitle">Delivery activity</h2>
+                </div>
+                <div class="popover-anchor">
+                  <button class="more-button" id="activity-menu-btn" type="button" aria-label="Activity options" aria-expanded="false">•••</button>
+                  <div class="popover popover-compact hidden" id="activity-menu">
+                    <button class="menu-item" id="menu-refresh" type="button" data-i18n="refreshAws">Refresh from AWS</button>
+                    <button class="menu-item" id="menu-copy-summary" type="button" data-i18n="copySummary">Copy impact summary</button>
+                  </div>
+                </div>
+              </div>
+              <div class="activity-list" id="activity-list"></div>
+              <button class="activity-link" data-go="deliveries" type="button"><span data-i18n="seeBoard">See delivery board</span> <span>→</span></button>
+            </div>
           </aside>
         </section>
 
-        <footer><span>Made with care for colder days <span class="footer-heart">♥</span></span><span class="footer-right">WarmLink <span>·</span> Community coordination demo</span></footer>
+        <footer>
+          <span data-i18n="footerLeft">Made with care for colder days ♥</span>
+          <span class="footer-right">WarmLink <span>·</span> Team VibeCoders <span>·</span> Winter Hacks 2026</span>
+        </footer>
       </main>
     </div>
 
+    <!-- Supply Modal -->
     <dialog id="supply-dialog" class="modal">
       <form method="dialog" class="modal-card" id="supply-form">
-        <button class="modal-close" value="cancel" aria-label="Close">×</button>
-        <div class="section-kicker">GIVE WHAT YOU CAN</div><h2>List a supply bundle</h2><p class="modal-intro">Add a warm layer to the neighborhood supply room.</p>
-        <label>What are you sharing?<select name="category" required><option value="Blankets">Blankets</option><option value="Warm jackets">Warm jackets</option><option value="Thermal wear">Thermal wear</option><option value="Winter kits">Winter kits</option></select></label>
-        <div class="form-split"><label>Number of items<input name="quantity" type="number" min="1" max="100" value="5" required /></label><label>Condition<select name="condition"><option>New</option><option>Gently used</option></select></label></div>
-        <label>Pickup area<input name="area" maxlength="60" placeholder="e.g. North Campus" required /></label>
-        <label>Size group <select name="sizeGroup"><option value="Any">Any / mixed sizes</option><option>Adult</option><option>Child</option><option>Infant</option></select></label>
-        <div class="form-error" id="form-error" role="alert"></div><button class="primary-button modal-submit" type="submit">Add to supply room <span>→</span></button><div class="privacy-hint">Use a general pickup area. Don't enter anyone's home address.</div>
+        <button class="modal-close" value="cancel" type="submit" formnovalidate aria-label="Close">×</button>
+        <div class="section-kicker" data-i18n="supplyModalKicker">GIVE WHAT YOU CAN</div>
+        <h2 data-i18n="supplyModalTitle">List a supply bundle</h2>
+        <p class="modal-intro" data-i18n="supplyModalIntro">Add a warm layer to the neighborhood supply room.</p>
+        <div class="parse-banner hidden" id="supply-parse-note"></div>
+        <label><span data-i18n="labelWhatSharing">What are you sharing?</span><select name="category" required><option value="Blankets">Blankets</option><option value="Warm jackets">Warm jackets</option><option value="Thermal wear">Thermal wear</option><option value="Winter kits">Winter kits</option></select></label>
+        <div class="form-split">
+          <label><span data-i18n="labelQty">Number of items</span><input name="quantity" type="number" min="1" max="100" value="5" required /></label>
+          <label><span data-i18n="labelCondition">Condition</span><select name="condition"><option value="New">New</option><option value="Gently used">Gently used</option></select></label>
+        </div>
+        <label><span data-i18n="labelPickupArea">Pickup area</span><input name="area" maxlength="60" placeholder="e.g. North Campus" required /></label>
+        <label><span data-i18n="labelSizeGroup">Size group</span><select name="sizeGroup"><option value="Any">Any / mixed sizes</option><option value="Adult">Adult</option><option value="Child">Child</option><option value="Infant">Infant</option></select></label>
+        <div class="form-error" id="form-error" role="alert"></div>
+        <button class="primary-button modal-submit" type="submit" data-i18n="submitSupply">Add to supply room →</button>
+        <div class="privacy-hint" data-i18n="privacyHintSupply">Use a general pickup area. Don't enter anyone's home address.</div>
       </form>
     </dialog>
+
+    <!-- Need Modal -->
     <dialog id="need-dialog" class="modal">
       <form method="dialog" class="modal-card" id="need-form">
-        <button class="modal-close" value="cancel" aria-label="Close">×</button>
-        <div class="section-kicker">ASK THE COMMUNITY</div><h2>Post a winter need</h2><p class="modal-intro">Share what would help, using a general area only.</p>
-        <label>Community or group name<input name="name" maxlength="60" placeholder="e.g. Northside Community Point" required /></label>
-        <label>What is needed?<select name="category" required><option>Blankets</option><option>Warm jackets</option><option>Thermal wear</option><option>Winter kits</option></select></label>
-        <div class="form-split"><label>Number of items<input name="quantity" type="number" min="1" max="100" value="5" required /></label><label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label></div>
-        <label>Delivery area<input name="area" maxlength="60" placeholder="e.g. North Campus" required /></label>
-        <label>Size group <select name="sizeGroup"><option value="Any">Any / mixed sizes</option><option>Adult</option><option>Child</option><option>Infant</option></select></label>
-        <div class="form-error" id="need-form-error" role="alert"></div><button class="primary-button modal-submit" type="submit">Post community need <span>→</span></button><div class="privacy-hint">Demo data only. Never enter a recipient's name or home address.</div>
+        <button class="modal-close" value="cancel" type="submit" formnovalidate aria-label="Close">×</button>
+        <div class="section-kicker" data-i18n="needModalKicker">ASK THE COMMUNITY</div>
+        <h2 data-i18n="needModalTitle">Post a winter need</h2>
+        <p class="modal-intro" data-i18n="needModalIntro">Share what would help, using a general area only.</p>
+        <div class="parse-banner hidden" id="need-parse-note"></div>
+        <label><span data-i18n="labelGroupName">Community or group name</span><input name="name" maxlength="60" placeholder="e.g. Northside Community Point" required /></label>
+        <label><span data-i18n="labelWhatNeeded">What is needed?</span><select name="category" required><option value="Blankets">Blankets</option><option value="Warm jackets">Warm jackets</option><option value="Thermal wear">Thermal wear</option><option value="Winter kits">Winter kits</option></select></label>
+        <div class="form-split">
+          <label><span data-i18n="labelQty">Number of items</span><input name="quantity" type="number" min="1" max="100" value="5" required /></label>
+          <label><span data-i18n="labelPriority">Priority</span><select name="priority"><option value="Normal">Normal</option><option value="High">High</option><option value="Urgent">Urgent</option></select></label>
+        </div>
+        <div class="form-split">
+          <label><span data-i18n="labelDeliveryArea">Delivery area</span><input name="area" maxlength="60" placeholder="e.g. North Campus" required /></label>
+          <label><span data-i18n="labelNeededBy">Needed by</span><select name="neededBy"><option value="Today">Today</option><option value="Tomorrow" selected>Tomorrow</option><option value="This week">This week</option><option value="Dec 22">Dec 22</option></select></label>
+        </div>
+        <label><span data-i18n="labelSizeGroup">Size group</span><select name="sizeGroup"><option value="Any">Any / mixed sizes</option><option value="Adult">Adult</option><option value="Child">Child</option><option value="Infant">Infant</option></select></label>
+        <div class="form-error" id="need-form-error" role="alert"></div>
+        <button class="primary-button modal-submit" type="submit" data-i18n="submitNeed">Post community need →</button>
+        <div class="privacy-hint" data-i18n="privacyHintNeed">Demo data only. Never enter a recipient's name or home address.</div>
       </form>
     </dialog>
+
+    <!-- Claim Modal -->
+    <dialog id="claim-dialog" class="modal">
+      <form method="dialog" class="modal-card modal-wide" id="claim-form">
+        <button class="modal-close" value="cancel" type="submit" formnovalidate aria-label="Close">×</button>
+        <div class="section-kicker" data-i18n="claimModalKicker">CLAIM A DELIVERY</div>
+        <h2 id="claim-need-title">Reserve winter supplies</h2>
+        <p class="modal-intro" id="claim-need-summary"></p>
+        <div class="field-heading" data-i18n="chooseBundle">Choose a ranked compatible bundle</div>
+        <div class="bundle-list" id="claim-bundle-list"></div>
+        <div class="form-split">
+          <label><span data-i18n="labelVolunteer">Volunteer name (display)</span><input name="volunteer" id="claim-volunteer" maxlength="40" placeholder="e.g. Aviral (Volunteer)" required /></label>
+          <label><span data-i18n="labelClaimQty">Quantity to carry</span><input name="quantity" id="claim-quantity" type="number" min="1" max="100" required /></label>
+        </div>
+        <div class="helper-line" id="claim-qty-hint"></div>
+        <div class="form-error" id="claim-form-error" role="alert"></div>
+        <button class="primary-button modal-submit" id="claim-submit-btn" type="submit" data-i18n="submitClaim">Reserve delivery →</button>
+        <div class="privacy-hint" data-i18n="claimPrivacy">Atomically reserves stock via DynamoDB TransactWriteCommand so nobody else can double-claim it.</div>
+      </form>
+    </dialog>
+
+    <!-- How AWS Works & Live Race Test Modal -->
+    <dialog id="aws-dialog" class="modal">
+      <div class="modal-card modal-wide">
+        <button class="modal-close" id="close-aws-modal" type="button" aria-label="Close">×</button>
+        <div class="section-kicker" data-i18n="awsKicker">AWS ARCHITECTURE &amp; LIVE PROOF</div>
+        <h2 data-i18n="awsTitle">How WarmLink stops double-claiming</h2>
+        <p class="modal-intro" data-i18n="awsIntro">Two volunteers cannot reserve the same bundle — enforced atomically inside Amazon DynamoDB.</p>
+
+        <div class="arch-strip" aria-label="WarmLink AWS architecture">
+          <div class="arch-node"><strong>Web App</strong><span>HTML/CSS/JS</span></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node"><strong>API Gateway</strong><span>HTTP API</span></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node"><strong>Lambda</strong><span>Node.js 22</span></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node arch-node-accent"><strong>DynamoDB</strong><span>TransactWrite</span></div>
+          <span class="arch-arrow">→</span>
+          <div class="arch-node"><strong>CloudWatch</strong><span>Audit Logs</span></div>
+        </div>
+
+        <div class="health-box">
+          <div>
+            <strong id="health-status-title">Checking connection…</strong>
+            <span id="health-status-meta">Region, endpoint, and latency</span>
+          </div>
+          <button class="secondary-button small-btn" id="ping-health-btn" type="button">Ping API</button>
+        </div>
+
+        <div class="race-box">
+          <div class="race-head">
+            <div>
+              <strong data-i18n="raceTitle">⚡ Live Double-Claim Race Test</strong>
+              <p id="race-target-copy">Fires 2 simultaneous POST /claim requests for the exact same compatible bundle.</p>
+            </div>
+            <button class="primary-button small-btn" id="run-race-btn" type="button" data-i18n="runRace">Run race test</button>
+          </div>
+          <div class="race-results hidden" id="race-results"></div>
+          <div class="race-cleanup hidden" id="race-cleanup">
+            <span id="race-cleanup-copy"></span>
+            <button class="secondary-button small-btn" id="race-undo-btn" type="button">Undo test claim (/cancel)</button>
+          </div>
+        </div>
+
+        <div class="aws-notes">
+          <div><strong>Privacy by design:</strong> General neighborhood names only — zero personal addresses or real recipient details.</div>
+          <div><strong>Synthetic demo data:</strong> All default records are clearly labelled demo data. Quick Paste uses a fast deterministic client-side parser (zero latency, zero hallucination).</div>
+        </div>
+      </div>
+    </dialog>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="config.js"></script><script src="app.js"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>
