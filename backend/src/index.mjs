@@ -6,7 +6,29 @@ import { DynamoDBDocumentClient, GetCommand, PutCommand, QueryCommand, TransactW
 const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const bedrockRegion = process.env.BEDROCK_REGION || 'us-east-1';
 const bedrockModelId = process.env.BEDROCK_MODEL_ID || 'amazon.nova-micro-v1:0';
+const geminiApiKey = process.env.GEMINI_API_KEY || '';
+const geminiModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const bedrock = new BedrockRuntimeClient({ region: bedrockRegion });
+
+async function callGemini(prompt, maxOutputTokens = 320, temperature = 0) {
+  if (!geminiApiKey) throw new Error('GEMINI_API_KEY not configured.');
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens, temperature }
+      })
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message || `Gemini HTTP ${res.status}`);
+  const text = data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  if (!text) throw new Error('Gemini returned empty output.');
+  return text;
+}
 
 const tableName = process.env.TABLE_NAME;
 const region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'unknown';
@@ -233,19 +255,28 @@ async function interpretRequest(input) {
   ].join('\n');
 
   try {
-    const out = await bedrock.send(new ConverseCommand({
-      modelId: bedrockModelId,
-      messages: [{ role: 'user', content: [{ text: prompt }] }],
-      inferenceConfig: { maxTokens: 320, temperature: 0 }
-    }));
-    const rawText = out.output?.message?.content?.[0]?.text || '';
+    let rawText = '';
+    let mode = 'bedrock';
+    let modelUsed = bedrockModelId;
+    if (geminiApiKey) {
+      rawText = await callGemini(prompt, 320, 0);
+      mode = 'gemini';
+      modelUsed = geminiModel;
+    } else {
+      const out = await bedrock.send(new ConverseCommand({
+        modelId: bedrockModelId,
+        messages: [{ role: 'user', content: [{ text: prompt }] }],
+        inferenceConfig: { maxTokens: 320, temperature: 0 }
+      }));
+      rawText = out.output?.message?.content?.[0]?.text || '';
+    }
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error('Bedrock response did not contain JSON.');
+    if (!jsonMatch) throw new Error('AI response did not contain JSON.');
     const parsed = JSON.parse(jsonMatch[0]);
     const extracted = sanitizeExtracted(parsed, fallback);
     const latencyMs = Date.now() - started;
-    logEvent('REQUEST_INTERPRETED_BEDROCK', { latencyMs, kind: extracted.kind, category: extracted.category, missingCount: extracted.missingFields.length });
-    return response(200, { mode: 'bedrock', model: bedrockModelId, region: bedrockRegion, latencyMs, extracted });
+    logEvent('REQUEST_INTERPRETED_AI', { mode, modelUsed, latencyMs, kind: extracted.kind, category: extracted.category, missingCount: extracted.missingFields.length });
+    return response(200, { mode, model: modelUsed, region, latencyMs, extracted });
   } catch (error) {
     const latencyMs = Date.now() - started;
     logEvent('REQUEST_INTERPRETED_FALLBACK', { latencyMs, reason: error.message });
@@ -385,20 +416,31 @@ async function planAllocations(input) {
 
   let explanation = '';
   let explanationMode = 'deterministic';
+  let modelUsed = null;
   const topCovered = projected.rows.filter(r => r.suggestedTotal > 0).slice(0, 3).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category})`).join(', ');
 
   if (input.explain) {
     try {
       const prompt = `In 2 short, practical sentences (${lang === 'hi' ? 'simple Hindi/Hinglish' : 'clear English'}), explain this winter relief allocation plan to a coordinator. Available stock: ${projected.summary.totalAvailable}, total needed: ${projected.summary.totalNeeded}, allocated: ${projected.summary.totalSuggested}, remaining shortage: ${projected.summary.unmetTotal}. Top allocations: ${topCovered || 'none'}. Mention urgency/deadline prioritization and note that coordinators can adjust before claiming.`;
-      const out = await bedrock.send(new ConverseCommand({
-        modelId: bedrockModelId,
-        messages: [{ role: 'user', content: [{ text: prompt }] }],
-        inferenceConfig: { maxTokens: 160, temperature: 0.2 }
-      }));
-      const txt = cleanText(out.output?.message?.content?.[0]?.text || '', 420);
-      if (txt) {
-        explanation = txt;
-        explanationMode = 'bedrock';
+      if (geminiApiKey) {
+        const txt = cleanText(await callGemini(prompt, 180, 0.2), 420);
+        if (txt) {
+          explanation = txt;
+          explanationMode = 'gemini';
+          modelUsed = geminiModel;
+        }
+      } else {
+        const out = await bedrock.send(new ConverseCommand({
+          modelId: bedrockModelId,
+          messages: [{ role: 'user', content: [{ text: prompt }] }],
+          inferenceConfig: { maxTokens: 160, temperature: 0.2 }
+        }));
+        const txt = cleanText(out.output?.message?.content?.[0]?.text || '', 420);
+        if (txt) {
+          explanation = txt;
+          explanationMode = 'bedrock';
+          modelUsed = bedrockModelId;
+        }
       }
     } catch (error) {
       logEvent('PLAN_EXPLAIN_FALLBACK', { reason: error.message });
@@ -424,7 +466,7 @@ async function planAllocations(input) {
     hasSimulation: hasSim,
     explanation,
     explanationMode,
-    model: explanationMode === 'bedrock' ? bedrockModelId : null
+    model: modelUsed
   });
 }
 

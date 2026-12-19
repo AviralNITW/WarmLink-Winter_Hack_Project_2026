@@ -14,11 +14,11 @@
       workspace: "Workspace", notifTitle: "Recent updates", refresh: "Refresh", howAwsWorks: "How AWS works",
       heroGreeting: "Good evening, team", heroSub: "Turn messy chats into atomic, double-claim-proof winter deliveries.",
       postNeed: "Post a need", listSupply: "List a supply bundle",
-      qpKicker: "AI REQUEST INTELLIGENCE · AMAZON BEDROCK + FALLBACK",
+      qpKicker: "AI REQUEST INTELLIGENCE · AWS LAMBDA + LIVE LLM",
       qpSub: "Paste a Hindi, Hinglish, or English request. AI extracts fields, flags missing info, and asks clarifications before you save.",
       sampleNeed: "Try Hindi request", sampleSupply: "Try supply sample", parseFill: "Interpret with AI →",
       reviewTitle: "Review extracted details before posting",
-      planSummaryTitle: "Allocation Rationale", explainAiBtn: "Explain with Bedrock AI",
+      planSummaryTitle: "Allocation Rationale", explainAiBtn: "Explain with AI",
       simBadge: "PROJECTED SIMULATION · NOT SAVED TO DYNAMODB",
       simTitle: "Impact Simulator — What if more supplies arrive?",
       simWhatIf: "What if", simArrive: "arrive?", openPlanner: "Open AI Allocation Planner",
@@ -53,11 +53,11 @@
       workspace: "वर्कस्पेस", notifTitle: "ताज़ा अपडेट", refresh: "रिफ्रेश", howAwsWorks: "AWS कैसे काम करता है",
       heroGreeting: "नमस्ते टीम", heroSub: "बिखरे WhatsApp संदेशों से डबल-क्लेम-प्रूफ विंटर डिलीवरी तक।",
       postNeed: "ज़रूरत लिखें", listSupply: "बंडल जोड़ें",
-      qpKicker: "AI अनुरोध समझ · AMAZON BEDROCK + FALLBACK",
+      qpKicker: "AI अनुरोध समझ · AWS LAMBDA + LIVE LLM",
       qpSub: "हिंदी, हिंग्लिश या अंग्रेज़ी संदेश पेस्ट करें। AI जानकारी निकालेगा, कमियाँ दिखाएगा और आपसे कन्फ़र्म कराएगा।",
       sampleNeed: "हिंदी अनुरोध उदाहरण", sampleSupply: "बंडल उदाहरण", parseFill: "AI से समझें →",
       reviewTitle: "सेव करने से पहले निकाली गई जानकारी जांचें",
-      planSummaryTitle: "आवंटन का कारण", explainAiBtn: "Bedrock AI से समझाएं",
+      planSummaryTitle: "आवंटन का कारण", explainAiBtn: "AI से समझाएं",
       simBadge: "अनुमानित सिमुलेशन · DynamoDB में सेव नहीं",
       simTitle: "इम्पैक्ट सिमुलेटर — अगर और सप्लाई आए तो?",
       simWhatIf: "अगर", simArrive: "और आएं?", openPlanner: "AI आवंटन प्लानर खोलें",
@@ -951,15 +951,15 @@
     const ext = res.extracted || {};
     const badge = $("#ai-mode-badge");
     badge.classList.remove("hidden", "fallback");
-    if (res.mode === "bedrock") {
-      badge.textContent = `✦ Amazon Bedrock (${res.model || "Nova Micro"}) · ${res.latencyMs || 0}ms`;
+    if (res.mode === "gemini" || res.mode === "bedrock") {
+      badge.textContent = `✦ Live AI (${res.model || "LLM"}) · ${res.latencyMs || 0}ms`;
     } else {
       badge.classList.add("fallback");
-      badge.textContent = `⚙ Deterministic Fallback`;
+      badge.textContent = `⚙ Rule Engine`;
     }
-    $("#ai-review-meta").textContent = res.mode === "bedrock"
-      ? `Extracted via Amazon Bedrock in ${res.region || "us-east-1"}`
-      : "Bedrock unavailable or offline — extracted via local deterministic parser";
+    $("#ai-review-meta").textContent = (res.mode === "gemini" || res.mode === "bedrock")
+      ? `Extracted via AWS Lambda (${res.region || "ap-south-1"}) → ${res.model}`
+      : "Extracted via deterministic rule engine";
 
     $("#rev-kind").value = ext.kind === "supply" ? "supply" : "need";
     $("#rev-name").value = ext.name || "";
@@ -1074,8 +1074,9 @@
       const res = await api("/plan", "POST", { explain: true, lang, simulation: { extraQuantity: Number($("#sim-slider").value || 0), extraCategory: $("#sim-category").value, extraArea: $("#sim-area").value } });
       txt.textContent = res.explanation;
       txt.dataset.custom = "1";
-      badge.classList.toggle("fallback", res.explanationMode !== "bedrock");
-      badge.textContent = res.explanationMode === "bedrock" ? `✦ Amazon Bedrock (${res.model || "Nova Micro"})` : "⚙ Deterministic";
+      const isLiveAi = res.explanationMode === "gemini" || res.explanationMode === "bedrock";
+      badge.classList.toggle("fallback", !isLiveAi);
+      badge.textContent = isLiveAi ? `✦ Live AI (${res.model || "LLM"})` : "⚙ Deterministic";
     } catch (err) {
       toast(err.message || "Could not explain plan.");
     } finally {

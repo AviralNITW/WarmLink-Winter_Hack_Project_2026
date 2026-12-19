@@ -2,6 +2,15 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: WarmLink winter supply coordination demo API
 
+Parameters:
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+  GeminiModel:
+    Type: String
+    Default: gemini-3.5-flash-lite
+
 Globals:
   Function:
     Runtime: nodejs22.x
@@ -13,6 +22,8 @@ Globals:
         SEED_DEMO_DATA: 'true'
         BEDROCK_REGION: us-east-1
         BEDROCK_MODEL_ID: amazon.nova-micro-v1:0
+        GEMINI_API_KEY: !Ref GeminiApiKey
+        GEMINI_MODEL: !Ref GeminiModel
 
 Resources:
   WarmLinkApi:
