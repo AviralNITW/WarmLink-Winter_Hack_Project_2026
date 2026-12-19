@@ -2,7 +2,7 @@
 
 **WarmLink helps community volunteers coordinate winter clothing and blanket deliveries.** A donor or collection point lists available items, a community organization posts a need, and a volunteer claims a delivery. The app keeps the inventory and delivery status visible so the same bundle is not promised twice.
 
-> **Project status:** Interactive demo and deployed AWS serverless API (`ap-south-1`) are in this repository, with `config.js` pointing to the deployed API Gateway URL. All names and records shown by default are synthetic demo data; no real community partner is represented.
+> **Project status:** Live frontend hosted via GitHub Pages (`https://aviralnitw.github.io/WarmLink-Winter_Hack_Project_2026/`) and connected to the deployed AWS serverless API (`ap-south-1`) in `config.js`. All names and records shown by default are synthetic demo data; no real community partner is represented.
 
 ## The problem
 
@@ -63,7 +63,7 @@ This repository contains the initial project implementation. Before submission, 
 - [x] Interactive application and source code
 - [x] Local run instructions
 - [x] Deploy the AWS template and configure the API URL
-- [ ] Host the frontend at a shareable public URL
+- [x] Host the frontend at a shareable public URL (`https://aviralnitw.github.io/WarmLink-Winter_Hack_Project_2026/`)
 - [ ] Screenshots or a short GIF of the working flow
 - [x] Credits and licenses for third-party code, assets, APIs, and datasets (`LICENSE` added — MIT)
 - [ ] Link to the public YouTube demo (maximum 3 minutes)

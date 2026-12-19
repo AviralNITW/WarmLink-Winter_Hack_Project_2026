@@ -506,6 +506,23 @@ h1 { font: 700 30px/1.2 var(--serif); letter-spacing: -1.1px; margin: 7px 0 5px;
   background: #fff;
   cursor: pointer;
 }
+.area-balance {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+}
+.balance-chip {
+  font-size: 10px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid #e6e7e0;
+  background: #faf9f5;
+  color: #44564c;
+  cursor: pointer;
+}
+.balance-chip.shortage { background: #fff5ef; border-color: #f0d0be; color: #9c4d28; }
+.balance-chip.surplus { background: #eef6f0; border-color: #cde3d2; color: #246645; }
 
 .needs-list { display: grid; }
 .need-row {

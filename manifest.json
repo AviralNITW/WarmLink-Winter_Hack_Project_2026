@@ -1,0 +1,17 @@
+{
+  "name": "WarmLink — Winter Response 2026",
+  "short_name": "WarmLink",
+  "description": "Coordinate winter clothing and blanket deliveries with atomic double-claim protection on AWS.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#196749",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

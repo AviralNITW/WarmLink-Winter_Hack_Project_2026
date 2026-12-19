@@ -262,9 +262,34 @@
     </article>`;
   }
 
+  function matchingNeedsForSupply(supply) {
+    if (available(supply) <= 0 || supply.status === "DELIVERED") return [];
+    return state.needs
+      .filter((n) => openNeed(n) > 0 && n.category === supply.category && (!n.sizeGroup || n.sizeGroup === "Any" || !supply.sizeGroup || supply.sizeGroup === "Any" || supply.sizeGroup === n.sizeGroup))
+      .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority) || Number(b.area === supply.area) - Number(a.area === supply.area));
+  }
+  function renderAreaBalance() {
+    const box = $("#area-balance");
+    if (!box) return;
+    if (currentView === "deliveries") { box.classList.add("hidden"); return; }
+    const areas = [...new Set([...state.needs.map((n) => n.area), ...state.supplies.map((s) => s.area)].filter(Boolean))];
+    if (!areas.length) { box.classList.add("hidden"); return; }
+    const chips = areas.map((area) => {
+      const sup = state.supplies.filter((s) => s.area === area).reduce((acc, s) => acc + available(s), 0);
+      const ned = state.needs.filter((n) => n.area === area).reduce((acc, n) => acc + openNeed(n), 0);
+      if (sup === 0 && ned === 0) return "";
+      const cls = ned > sup ? "shortage" : sup > ned ? "surplus" : "";
+      const tag = ned > sup ? `${ned - sup} short` : sup > ned ? `${sup - ned} extra` : "balanced";
+      return `<button type="button" class="balance-chip ${cls}" data-area-pick="${esc(area)}">${esc(area)}: ${sup} avail / ${ned} need (${tag})</button>`;
+    }).filter(Boolean);
+    box.classList.toggle("hidden", chips.length === 0);
+    box.innerHTML = chips.join("");
+  }
+
   function renderMainList() {
     const footer = $("#list-footer");
     footer.classList.add("hidden");
+    renderAreaBalance();
 
     if (currentView === "supplies") {
       let supplies = [...state.supplies];
@@ -273,16 +298,19 @@
       const reservedBundles = supplies.filter((s) => available(s) === 0);
       const row = (s) => {
         const avail = available(s);
+        const needMatches = matchingNeedsForSupply(s);
         const icon = s.category.includes("jacket") ? "🧥" : s.category.includes("wear") ? "🧣" : s.category.includes("kit") ? "🧤" : "◒";
         return `<article class="need-row">
           <div class="need-art ${avail === 0 ? "cancelled" : s.category.includes("jacket") ? "jacket" : ""}">${icon}</div>
           <div class="need-main">
             <div class="need-title">${esc(s.category)} <span class="condition-label">${esc(s.condition)}</span></div>
             <div class="need-meta">${esc(s.area)} <span>·</span> ${esc(s.sizeGroup || "Any")} <span>·</span> ${Number(s.reserved || 0)}/${Number(s.quantity)} reserved</div>
+            ${needMatches.length ? `<div class="match-reason">✳ Fits ${esc(needMatches[0].name)} (${openNeed(needMatches[0])} needed)</div>` : ""}
           </div>
           <div class="need-right">
             <span class="priority ${avail > 0 ? "low" : "muted"}">● ${avail > 0 ? "Available" : "Fully reserved"}</span>
             <div class="need-qty">${avail} left</div>
+            ${needMatches.length ? `<button class="row-action" type="button" data-open-claim="${esc(needMatches[0].id)}">Match to need →</button>` : ""}
           </div>
         </article>`;
       };
@@ -311,10 +339,11 @@
           </div>
           <div class="need-right">
             <span class="priority ${d.status === "DELIVERED" ? "low" : d.status === "CANCELLED" ? "muted" : "high"}">● ${esc(formatStatus(d.status))}</span>
-            ${isActive ? `<div class="row-actions-group">
-              <button class="row-action" type="button" data-status="${esc(d.id)}" data-next="${next}">${next === "IN_TRANSIT" ? (lang === "hi" ? "पिकअप हुआ" : "Mark picked up") : (lang === "hi" ? "कन्फ़र्म डिलीवरी" : "Confirm delivery")}</button>
-              <button class="row-action-ghost" type="button" data-cancel="${esc(d.id)}">${lang === "hi" ? "रद्द करें" : "Cancel"}</button>
-            </div>` : ""}
+            <div class="row-actions-group">
+              ${isActive ? `<button class="row-action" type="button" data-status="${esc(d.id)}" data-next="${next}">${next === "IN_TRANSIT" ? (lang === "hi" ? "पिकअप हुआ" : "Mark picked up") : (lang === "hi" ? "कन्फ़र्म डिलीवरी" : "Confirm delivery")}</button>
+              <button class="row-action-ghost" type="button" data-cancel="${esc(d.id)}">${lang === "hi" ? "रद्द करें" : "Cancel"}</button>` : ""}
+              <button class="row-action-ghost" type="button" data-share-delivery="${esc(d.id)}">${lang === "hi" ? "शेयर" : "Share update"}</button>
+            </div>
           </div>
         </article>`;
       };
@@ -664,15 +693,27 @@
     const claimOpen = event.target.closest("[data-open-claim]");
     const statusBtn = event.target.closest("[data-status]");
     const cancelBtn = event.target.closest("[data-cancel]");
+    const shareBtn = event.target.closest("[data-share-delivery]");
+    const areaPick = event.target.closest("[data-area-pick]");
     const langBtn = event.target.closest("[data-lang]");
     const sampleBtn = event.target.closest("[data-sample]");
 
     if (nav) { currentView = nav.dataset.view; render(); }
     if (go) { currentView = go.dataset.go; render(); }
     if (filter) { currentFilter = filter.dataset.filter; render(); }
+    if (areaPick) { currentArea = currentArea === areaPick.dataset.areaPick ? "all" : areaPick.dataset.areaPick; render(); }
     if (claimOpen) openClaimModal(claimOpen.dataset.openClaim);
     if (statusBtn) updateStatus(statusBtn.dataset.status, statusBtn.dataset.next);
     if (cancelBtn) cancelDelivery(cancelBtn.dataset.cancel);
+    if (shareBtn) {
+      const d = state.deliveries.find((x) => x.id === shareBtn.dataset.shareDelivery);
+      if (d) {
+        const s = state.supplies.find((x) => x.id === d.supplyId);
+        const n = state.needs.find((x) => x.id === d.needId);
+        const msg = `WarmLink Update: ${d.quantity} ${s?.category || "items"} (${s?.area || "supply"} → ${n?.name || "need"}, ${n?.area || "area"}) · Status: ${formatStatus(d.status)} by ${d.volunteer || "Volunteer"}`;
+        navigator.clipboard?.writeText(msg).then(() => toast("WhatsApp status update copied!")).catch(() => toast(msg));
+      }
+    }
     if (langBtn) {
       lang = langBtn.dataset.lang;
       localStorage.setItem(langKey, lang);
