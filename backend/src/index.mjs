@@ -133,13 +133,13 @@ function needSafeId(value) { return String(value).replace(/[^a-zA-Z0-9-]/g, '').
 async function updateStatus(input) {
   const deliveryId = needSafeId(input.deliveryId || '');
   const next = input.status;
-  const allowed = { RESERVED: 'IN_TRANSIT', IN_TRANSIT: 'DELIVERED' };
-  if (!deliveryId || !allowed[next]) return response(400, { message: 'Unsupported delivery status transition.' });
+  const previousByNext = { IN_TRANSIT: 'RESERVED', DELIVERED: 'IN_TRANSIT' };
+  if (!deliveryId || !previousByNext[next]) return response(400, { message: 'Unsupported delivery status transition.' });
   try {
     await client.send(new UpdateCommand({ TableName: tableName, Key: { PK: 'DELIVERY', SK: `D#${deliveryId}` },
       UpdateExpression: 'SET #status = :next, updatedAt = :now',
       ConditionExpression: '#status = :previous', ExpressionAttributeNames: { '#status': 'status' },
-      ExpressionAttributeValues: { ':next': next, ':previous': next === 'IN_TRANSIT' ? 'RESERVED' : 'IN_TRANSIT', ':now': Date.now() }, ReturnValues: 'ALL_NEW' }));
+      ExpressionAttributeValues: { ':next': next, ':previous': previousByNext[next], ':now': Date.now() }, ReturnValues: 'ALL_NEW' }));
   } catch (error) {
     if (error.name === 'ConditionalCheckFailedException') return response(409, { message: 'Delivery status changed. Refresh the page.' });
     throw error;
@@ -150,6 +150,7 @@ async function updateStatus(input) {
 export const handler = async event => {
   try {
     const method = event.requestContext?.http?.method || event.httpMethod || 'GET';
+    if (method === 'OPTIONS') return { statusCode: 204, body: '' };
     const path = getPath(event).replace(/\/$/, '') || '/';
     if (method === 'GET' && path.endsWith('/dashboard')) return await dashboard();
     if (method === 'POST' && path.endsWith('/supplies')) return await createSupply(parseBody(event));

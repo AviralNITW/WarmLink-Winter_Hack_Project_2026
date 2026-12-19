@@ -22,6 +22,7 @@
   };
   let state = null;
   let currentView = "overview";
+  let currentFilter = "all";
   let toastTimer;
 
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -64,11 +65,17 @@
   function needRow(n) {
     const qty = openNeed(n), matches = matchingSupply(n), icon = n.category.includes("jacket") ? "🧥" : n.category.includes("wear") ? "🧣" : "◒";
     const best = matches[0];
-    const matchWhy = best ? `${best.category} fits${best.sizeGroup === "Any" || n.sizeGroup === "Any" || best.sizeGroup === n.sizeGroup ? " · size fits" : ""} · ${best.area === n.area ? "same area" : "area differs"}` : "";
+    const sizeNote = best ? (best.sizeGroup === "Any" || n.sizeGroup === "Any" ? "size compatible" : `${best.sizeGroup} size`) : "";
+    const matchWhy = best ? `Match: ${available(best)} ${best.category.toLowerCase()} in ${best.area} (${best.area === n.area ? "same area" : "nearby area"} · ${sizeNote})` : "";
     return `<article class="need-row"><div class="need-art ${n.category.includes("jacket") ? "jacket" : ""}">${icon}</div><div class="need-main"><div class="need-title">${escapeHtml(n.name)}</div><div class="need-meta">${escapeHtml(n.category)} <span>·</span> ${escapeHtml(n.area)} <span>·</span> by ${escapeHtml(n.neededBy)}</div>${best ? `<div class="match-reason">✳ ${escapeHtml(matchWhy)}</div>` : ""}</div><div class="need-right"><span class="priority ${n.priority === "Normal" ? "low" : ""}">● ${escapeHtml(n.priority)}</span><div class="need-qty">${qty} needed</div>${matches.length ? `<button class="row-action" data-claim="${escapeHtml(n.id)}">Match ${matches.length} bundle${matches.length > 1 ? "s" : ""}</button>` : ""}</div></article>`;
   }
   function renderNeeds() {
     let needs = state.needs.filter(n => openNeed(n) > 0);
+    if (currentView === "overview") {
+      if (currentFilter === "blankets") needs = needs.filter(n => n.category === "Blankets");
+      else if (currentFilter === "clothing") needs = needs.filter(n => n.category === "Warm jackets" || n.category === "Thermal wear");
+      else if (currentFilter === "urgent") needs = needs.filter(n => n.priority === "Urgent");
+    }
     if (currentView === "deliveries") needs = [];
     if (currentView === "supplies") {
       const supplies = state.supplies.filter(s => available(s) > 0);
@@ -106,6 +113,8 @@
     $("#match-count").textContent = matchCount();
     $("#filter-all-count").textContent = open;
     $("#delivery-nav-count").textContent = moving;
+    document.querySelectorAll(".filter-chip[data-filter]").forEach(chip => chip.classList.toggle("selected", chip.dataset.filter === currentFilter));
+    $(".filter-row").classList.toggle("hidden", currentView !== "overview");
     renderNeeds(); renderActivity();
     const titles = { overview: "Overview", supplies: "Supply room", needs: "Community needs", deliveries: "Deliveries" };
     $("#breadcrumb-current").textContent = titles[currentView];
@@ -150,10 +159,12 @@
   document.addEventListener("click", event => {
     const nav = event.target.closest("[data-view]");
     const go = event.target.closest("[data-go]");
+    const filter = event.target.closest("[data-filter]");
     const claimButton = event.target.closest("[data-claim]");
     const statusButton = event.target.closest("[data-status]");
     if (nav) { currentView = nav.dataset.view; render(); }
     if (go) { currentView = go.dataset.go; render(); }
+    if (filter) { currentFilter = filter.dataset.filter; render(); }
     if (claimButton) claim(claimButton.dataset.claim);
     if (statusButton) updateStatus(statusButton.dataset.status, statusButton.dataset.next);
   });

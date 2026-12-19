@@ -2,7 +2,7 @@
 
 **WarmLink helps community volunteers coordinate winter clothing and blanket deliveries.** A donor or collection point lists available items, a community organization posts a need, and a volunteer claims a delivery. The app keeps the inventory and delivery status visible so the same bundle is not promised twice.
 
-> **Project status:** A local interactive demo and deployable AWS API template are in this repository. The AWS API is not deployed yet. All names and records shown by default are synthetic demo data; no real community partner is represented.
+> **Project status:** Interactive demo and deployed AWS serverless API (`ap-south-1`) are in this repository, with `config.js` pointing to the deployed API Gateway URL. All names and records shown by default are synthetic demo data; no real community partner is represented.
 
 ## The problem
 
@@ -28,7 +28,7 @@ The hackathon demo should use clearly labelled sample data unless the team has p
 
 ## AWS architecture
 
-Implemented project architecture (deployment still needs to be completed):
+Implemented and deployed AWS architecture (`ap-south-1`):
 
 - **HTML, CSS, and JavaScript** — responsive web interface with local sample-data mode
 - **Amazon API Gateway HTTP API** — API routes
@@ -53,7 +53,7 @@ This repository contains the initial project implementation. Before submission, 
 
 - [x] Interactive application and source code
 - [x] Local run instructions
-- [ ] Deploy the AWS template and configure the API URL
+- [x] Deploy the AWS template and configure the API URL
 - [ ] Host the frontend at a shareable public URL
 - [ ] Screenshots or a short GIF of the working flow
 - [ ] Credits and licenses for third-party code, assets, APIs, and datasets
