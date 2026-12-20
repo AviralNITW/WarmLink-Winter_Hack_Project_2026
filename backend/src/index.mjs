@@ -56,6 +56,17 @@ const PRIORITY_RANK = { Urgent: 0, High: 1, Normal: 2 };
 const DEADLINE_RANK = { Today: 0, Tomorrow: 1, 'This week': 2, 'Dec 22': 3 };
 
 function safeId(value) { return String(value ?? '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80); }
+function normalizeWorkspace(value) {
+  const cleaned = String(value ?? '').toLowerCase().trim().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 28);
+  return cleaned.length >= 2 ? cleaned : 'demo';
+}
+function pkFor(ws, entity) {
+  return ws === 'demo' ? entity : `WS#${ws}#${entity}`;
+}
+function getWorkspace(event, body = {}) {
+  const raw = body?.workspace || event?.queryStringParameters?.ws || event?.headers?.['x-warmlink-workspace'] || 'demo';
+  return normalizeWorkspace(raw);
+}
 function normalizeCategory(value) {
   const c = cleanText(value, 50);
   return ALLOWED_CATEGORIES.has(c) ? c : 'Blankets';
@@ -64,14 +75,14 @@ function normalizeSize(value) {
   const cleaned = cleanText(value || 'Any', 30);
   return ALLOWED_SIZES.has(cleaned) ? cleaned : 'Any';
 }
-function supplyItem(input) {
-  return { PK: 'SUPPLY', SK: `S#${input.id}`, entity: 'SUPPLY', ...input };
+function supplyItem(input, ws = 'demo') {
+  return { PK: pkFor(ws, 'SUPPLY'), SK: `S#${input.id}`, entity: 'SUPPLY', workspace: ws, ...input };
 }
-function needItem(input) {
-  return { PK: 'NEED', SK: `N#${input.id}`, entity: 'NEED', ...input };
+function needItem(input, ws = 'demo') {
+  return { PK: pkFor(ws, 'NEED'), SK: `N#${input.id}`, entity: 'NEED', workspace: ws, ...input };
 }
-function deliveryItem(input) {
-  return { PK: 'DELIVERY', SK: `D#${input.id}`, entity: 'DELIVERY', ...input };
+function deliveryItem(input, ws = 'demo') {
+  return { PK: pkFor(ws, 'DELIVERY'), SK: `D#${input.id}`, entity: 'DELIVERY', workspace: ws, ...input };
 }
 
 async function listPartition(pk, prefix) {
@@ -90,32 +101,32 @@ async function listPartition(pk, prefix) {
   return items;
 }
 
-async function seedDemoData() {
-  if (process.env.SEED_DEMO_DATA !== 'true') return;
+async function seedDemoData(ws = 'demo') {
+  if (ws !== 'demo' || process.env.SEED_DEMO_DATA !== 'true') return;
   const [supplies, needs, deliveries] = await Promise.all([
-    listPartition('SUPPLY', 'S#'), listPartition('NEED', 'N#'), listPartition('DELIVERY', 'D#')
+    listPartition(pkFor(ws, 'SUPPLY'), 'S#'), listPartition(pkFor(ws, 'NEED'), 'N#'), listPartition(pkFor(ws, 'DELIVERY'), 'D#')
   ]);
   if (supplies.length || needs.length || deliveries.length) return;
   const now = Date.now();
   const seed = [
-    supplyItem({ id: 's-1', category: 'Blankets', quantity: 12, reserved: 0, condition: 'New', area: 'North Campus', sizeGroup: 'Any', status: 'AVAILABLE', demo: true, createdAt: iso() }),
-    supplyItem({ id: 's-2', category: 'Warm jackets', quantity: 8, reserved: 3, condition: 'Gently used', area: 'Riverside', sizeGroup: 'Adult', status: 'AVAILABLE', demo: true, createdAt: iso() }),
-    supplyItem({ id: 's-3', category: 'Thermal wear', quantity: 20, reserved: 4, condition: 'New', area: 'Old Town', sizeGroup: 'Child', status: 'AVAILABLE', demo: true, createdAt: iso() }),
-    needItem({ id: 'n-1', name: 'Evening Shelter', category: 'Blankets', quantity: 15, fulfilled: 0, area: 'North Campus', sizeGroup: 'Any', priority: 'Urgent', neededBy: 'Today', status: 'OPEN', demo: true, createdAt: iso() }),
-    needItem({ id: 'n-2', name: 'Little Steps Center', category: 'Thermal wear', quantity: 12, fulfilled: 4, area: 'Old Town', sizeGroup: 'Child', priority: 'High', neededBy: 'Tomorrow', status: 'OPEN', demo: true, createdAt: iso() }),
-    needItem({ id: 'n-3', name: 'Riverside Night Team', category: 'Warm jackets', quantity: 10, fulfilled: 3, area: 'Riverside', sizeGroup: 'Adult', priority: 'High', neededBy: 'Tomorrow', status: 'OPEN', demo: true, createdAt: iso() }),
-    needItem({ id: 'n-4', name: 'Community Care Point', category: 'Blankets', quantity: 6, fulfilled: 0, area: 'North Campus', sizeGroup: 'Any', priority: 'Normal', neededBy: 'Dec 22', status: 'OPEN', demo: true, createdAt: iso() }),
+    supplyItem({ id: 's-1', category: 'Blankets', quantity: 12, reserved: 0, condition: 'New', area: 'North Campus', sizeGroup: 'Any', status: 'AVAILABLE', demo: true, createdAt: iso() }, ws),
+    supplyItem({ id: 's-2', category: 'Warm jackets', quantity: 8, reserved: 3, condition: 'Gently used', area: 'Riverside', sizeGroup: 'Adult', status: 'AVAILABLE', demo: true, createdAt: iso() }, ws),
+    supplyItem({ id: 's-3', category: 'Thermal wear', quantity: 20, reserved: 4, condition: 'New', area: 'Old Town', sizeGroup: 'Child', status: 'AVAILABLE', demo: true, createdAt: iso() }, ws),
+    needItem({ id: 'n-1', name: 'Evening Shelter', category: 'Blankets', quantity: 15, fulfilled: 0, area: 'North Campus', sizeGroup: 'Any', priority: 'Urgent', neededBy: 'Today', status: 'OPEN', demo: true, createdAt: iso() }, ws),
+    needItem({ id: 'n-2', name: 'Little Steps Center', category: 'Thermal wear', quantity: 12, fulfilled: 4, area: 'Old Town', sizeGroup: 'Child', priority: 'High', neededBy: 'Tomorrow', status: 'OPEN', demo: true, createdAt: iso() }, ws),
+    needItem({ id: 'n-3', name: 'Riverside Night Team', category: 'Warm jackets', quantity: 10, fulfilled: 3, area: 'Riverside', sizeGroup: 'Adult', priority: 'High', neededBy: 'Tomorrow', status: 'OPEN', demo: true, createdAt: iso() }, ws),
+    needItem({ id: 'n-4', name: 'Community Care Point', category: 'Blankets', quantity: 6, fulfilled: 0, area: 'North Campus', sizeGroup: 'Any', priority: 'Normal', neededBy: 'Dec 22', status: 'OPEN', demo: true, createdAt: iso() }, ws),
     deliveryItem({
       id: 'd-1', supplyId: 's-2', needId: 'n-3', quantity: 3, status: 'IN_TRANSIT', volunteer: 'Volunteer A', updatedAt: now - 22 * 60000, demo: true,
       events: [
         { status: 'RESERVED', at: now - 75 * 60000, actor: 'Volunteer A' },
         { status: 'IN_TRANSIT', at: now - 22 * 60000, actor: 'Volunteer A' }
       ]
-    }),
+    }, ws),
     deliveryItem({
       id: 'd-2', supplyId: 's-3', needId: 'n-2', quantity: 4, status: 'RESERVED', volunteer: 'Volunteer B', updatedAt: now - 65 * 60000, demo: true,
       events: [{ status: 'RESERVED', at: now - 65 * 60000, actor: 'Volunteer B' }]
-    })
+    }, ws)
   ];
   for (const item of seed) {
     try { await client.send(new PutCommand({ TableName: tableName, Item: item, ConditionExpression: 'attribute_not_exists(PK)' })); }
@@ -123,16 +134,16 @@ async function seedDemoData() {
   }
 }
 
-async function fetchSnapshot() {
+async function fetchSnapshot(ws = 'demo') {
   const [supplies, needs, deliveries] = await Promise.all([
-    listPartition('SUPPLY', 'S#'), listPartition('NEED', 'N#'), listPartition('DELIVERY', 'D#')
+    listPartition(pkFor(ws, 'SUPPLY'), 'S#'), listPartition(pkFor(ws, 'NEED'), 'N#'), listPartition(pkFor(ws, 'DELIVERY'), 'D#')
   ]);
-  return { supplies, needs, deliveries, meta: { service: 'warmlink-api', region, bedrockModelId, bedrockRegion, timestamp: iso() } };
+  return { supplies, needs, deliveries, workspace: ws, meta: { service: 'warmlink-api', region, workspace: ws, bedrockModelId, bedrockRegion, timestamp: iso() } };
 }
 
-async function dashboard() {
-  await seedDemoData();
-  return response(200, await fetchSnapshot());
+async function dashboard(ws = 'demo') {
+  await seedDemoData(ws);
+  return response(200, await fetchSnapshot(ws));
 }
 
 async function health() {
@@ -406,9 +417,9 @@ function computeAllocationPlan(supplies, needs, sim = {}) {
   };
 }
 
-async function planAllocations(input) {
-  await seedDemoData();
-  const snapshot = await fetchSnapshot();
+async function planAllocations(input, ws = 'demo') {
+  await seedDemoData(ws);
+  const snapshot = await fetchSnapshot(ws);
   const lang = input.lang === 'hi' ? 'hi' : 'en';
   const sim = input.simulation || {};
   const baseline = computeAllocationPlan(snapshot.supplies, snapshot.needs, {});
@@ -419,8 +430,8 @@ async function planAllocations(input) {
   let explanationMode = 'deterministic';
   let modelUsed = null;
   const firstRow = projected.rows[0];
-  const coveredList = projected.rows.filter(r => r.suggestedTotal > 0).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category}, ${r.area})`);
-  const pendingList = projected.rows.filter(r => r.unmetAfterPlan > 0).map(r => `${r.name} (${r.unmetAfterPlan} ${r.category} short in ${r.area})`);
+  const coveredList = projected.rows.filter(r => r.unmetAfterPlan === 0 && r.suggestedTotal > 0).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category}, ${r.area})`);
+  const pendingList = projected.rows.filter(r => r.unmetAfterPlan > 0).map(r => `${r.name} (${r.suggestedTotal}/${r.remainingNeed} ${r.category} suggested, ${r.unmetAfterPlan} still needed in ${r.area})`);
   const alertAreas = projected.summary.unmetByArea.map(a => `${a.area}: ${a.shortage} needed`);
 
   let briefing = {
@@ -430,10 +441,11 @@ async function planAllocations(input) {
     dispatchFirst: firstRow
       ? `${firstRow.name} (${firstRow.area}) — ${firstRow.priority} priority, needed by ${firstRow.neededBy}. ${firstRow.suggestedTotal > 0 ? `Assign ${firstRow.suggestedTotal} ${firstRow.category.toLowerCase()} first.` : 'Needs immediate donation match.'}`
       : 'No open needs right now.',
-    coveredByStock: coveredList.length ? coveredList.join('; ') : 'No compatible stock available.',
+    coveredByStock: coveredList.length ? coveredList.join('; ') : 'No requests are fully covered by the proposed allocation.',
     stillPending: pendingList.length ? pendingList.join('; ') : 'All open needs are covered by current stock.',
     donationAlerts: alertAreas.length ? `Additional donations needed in: ${alertAreas.join(', ')}.` : 'No area shortages remaining.'
   };
+  let guidance = null;
 
   if (input.explain || input.briefing) {
     try {
@@ -445,7 +457,7 @@ async function planAllocations(input) {
         `Covered by stock: ${coveredList.join('; ') || 'None'}.`,
         `Still pending: ${pendingList.join('; ') || 'None'}.`,
         `Area shortages: ${alertAreas.join(', ') || 'None'}.`,
-        'Return ONLY valid JSON: {"summary":string,"dispatchFirst":string,"coveredByStock":string,"stillPending":string,"donationAlerts":string}. Keep each field to 1 crisp actionable sentence.'
+        'Return ONLY valid JSON: {"guidance":string}. Give one short practical coordination tip. Do not mention names, areas, quantities, deadlines, or claim that any delivery has happened. The app displays verified figures separately.'
       ].join('\n');
 
       let raw = '';
@@ -465,13 +477,11 @@ async function planAllocations(input) {
       const m = raw.match(/\{[\s\S]*\}/);
       if (m) {
         const parsed = JSON.parse(m[0]);
-        briefing = {
-          summary: cleanText(parsed.summary || briefing.summary, 320),
-          dispatchFirst: cleanText(parsed.dispatchFirst || briefing.dispatchFirst, 240),
-          coveredByStock: cleanText(parsed.coveredByStock || briefing.coveredByStock, 280),
-          stillPending: cleanText(parsed.stillPending || briefing.stillPending, 280),
-          donationAlerts: cleanText(parsed.donationAlerts || briefing.donationAlerts, 240)
-        };
+        guidance = cleanText(parsed.guidance || '', 240) || null;
+      }
+      if (!guidance) {
+        explanationMode = 'deterministic';
+        modelUsed = null;
       }
     } catch (error) {
       explanationMode = 'deterministic';
@@ -494,12 +504,13 @@ async function planAllocations(input) {
     hasSimulation: hasSim,
     explanation,
     briefing,
+    guidance,
     explanationMode,
     model: modelUsed
   });
 }
 
-async function createSupply(input) {
+async function createSupply(input, ws = 'demo') {
   const quantity = Number(input.quantity);
   const category = cleanText(input.category, 50);
   const area = cleanText(input.area, 60);
@@ -515,15 +526,15 @@ async function createSupply(input) {
     area,
     sizeGroup: normalizeSize(input.sizeGroup),
     status: 'AVAILABLE',
-    demo: true,
+    demo: ws === 'demo',
     createdAt: iso()
-  });
+  }, ws);
   await client.send(new PutCommand({ TableName: tableName, Item: item }));
-  logEvent('SUPPLY_CREATED', { supplyId: item.id, category: item.category, quantity, area });
-  return dashboard();
+  logEvent('SUPPLY_CREATED', { ws, supplyId: item.id, category: item.category, quantity, area });
+  return dashboard(ws);
 }
 
-async function createNeed(input) {
+async function createNeed(input, ws = 'demo') {
   const quantity = Number(input.quantity);
   const name = cleanText(input.name, 60);
   const category = cleanText(input.category, 50);
@@ -544,15 +555,15 @@ async function createNeed(input) {
     priority,
     neededBy,
     status: 'OPEN',
-    demo: true,
+    demo: ws === 'demo',
     createdAt: iso()
-  });
+  }, ws);
   await client.send(new PutCommand({ TableName: tableName, Item: item }));
-  logEvent('NEED_CREATED', { needId: item.id, category: item.category, quantity, priority, area });
-  return dashboard();
+  logEvent('NEED_CREATED', { ws, needId: item.id, category: item.category, quantity, priority, area });
+  return dashboard(ws);
 }
 
-async function claim(input) {
+async function claim(input, ws = 'demo') {
   const needId = safeId(input.needId);
   const supplyId = safeId(input.supplyId);
   const quantity = Number(input.quantity);
@@ -561,8 +572,8 @@ async function claim(input) {
     return response(400, { message: 'A valid need, supply, and quantity are required.' });
   }
   const [supplyResult, needResult] = await Promise.all([
-    client.send(new GetCommand({ TableName: tableName, Key: { PK: 'SUPPLY', SK: `S#${supplyId}` } })),
-    client.send(new GetCommand({ TableName: tableName, Key: { PK: 'NEED', SK: `N#${needId}` } }))
+    client.send(new GetCommand({ TableName: tableName, Key: { PK: pkFor(ws, 'SUPPLY'), SK: `S#${supplyId}` } })),
+    client.send(new GetCommand({ TableName: tableName, Key: { PK: pkFor(ws, 'NEED'), SK: `N#${needId}` } }))
   ]);
   const supply = supplyResult.Item, need = needResult.Item;
   if (!supply || !need) return response(404, { message: 'That supply or need could not be found.' });
@@ -586,7 +597,7 @@ async function claim(input) {
         {
           Update: {
             TableName: tableName,
-            Key: { PK: 'SUPPLY', SK: supply.SK },
+            Key: { PK: pkFor(ws, 'SUPPLY'), SK: supply.SK },
             UpdateExpression: 'SET reserved = :newReserved, #status = :nextSupplyStatus, updatedAt = :now',
             ConditionExpression: '#status = :available AND quantity >= :newReserved AND (attribute_not_exists(reserved) OR reserved = :oldReserved)',
             ExpressionAttributeNames: { '#status': 'status' },
@@ -602,7 +613,7 @@ async function claim(input) {
         {
           Update: {
             TableName: tableName,
-            Key: { PK: 'NEED', SK: need.SK },
+            Key: { PK: pkFor(ws, 'NEED'), SK: need.SK },
             UpdateExpression: 'SET fulfilled = :newFulfilled, #status = :nextNeedStatus, updatedAt = :now',
             ConditionExpression: '#status = :open AND quantity >= :newFulfilled AND (attribute_not_exists(fulfilled) OR fulfilled = :oldFulfilled)',
             ExpressionAttributeNames: { '#status': 'status' },
@@ -626,21 +637,21 @@ async function claim(input) {
               status: 'RESERVED',
               volunteer,
               updatedAt: nowMs,
-              demo: true,
+              demo: ws === 'demo',
               events: [{ status: 'RESERVED', at: nowMs, actor: volunteer }]
-            }),
+            }, ws),
             ConditionExpression: 'attribute_not_exists(PK)'
           }
         }
       ]
     }));
-    logEvent('CLAIM_ACCEPTED', { deliveryId, supplyId, needId, quantity, volunteer, nextSupplyStatus, nextNeedStatus });
-    const snapshot = await fetchSnapshot();
+    logEvent('CLAIM_ACCEPTED', { ws, deliveryId, supplyId, needId, quantity, volunteer, nextSupplyStatus, nextNeedStatus });
+    const snapshot = await fetchSnapshot(ws);
     return response(200, { ...snapshot, claim: { deliveryId, supplyId, needId, quantity, volunteer, status: 'RESERVED' } });
   } catch (error) {
     if (error.name === 'TransactionCanceledException') {
       const reasons = (error.CancellationReasons || []).map(r => r.Code).filter(Boolean);
-      logEvent('CLAIM_CONFLICT_PREVENTED', { supplyId, needId, quantity, volunteer, reasons });
+      logEvent('CLAIM_CONFLICT_PREVENTED', { ws, supplyId, needId, quantity, volunteer, reasons });
       return response(409, {
         message: 'Availability changed. Another volunteer claimed this bundle first.',
         code: 'CONFLICT_PREVENTED',
@@ -651,13 +662,13 @@ async function claim(input) {
   }
 }
 
-async function updateStatus(input) {
+async function updateStatus(input, ws = 'demo') {
   const deliveryId = safeId(input.deliveryId);
   const next = input.status;
   const previousByNext = { IN_TRANSIT: 'RESERVED', DELIVERED: 'IN_TRANSIT' };
   if (!deliveryId || !previousByNext[next]) return response(400, { message: 'Unsupported delivery status transition.' });
 
-  const deliveryResult = await client.send(new GetCommand({ TableName: tableName, Key: { PK: 'DELIVERY', SK: `D#${deliveryId}` } }));
+  const deliveryResult = await client.send(new GetCommand({ TableName: tableName, Key: { PK: pkFor(ws, 'DELIVERY'), SK: `D#${deliveryId}` } }));
   const delivery = deliveryResult.Item;
   if (!delivery) return response(404, { message: 'Delivery record could not be found.' });
 
@@ -674,7 +685,7 @@ async function updateStatus(input) {
         {
           Update: {
             TableName: tableName,
-            Key: { PK: 'DELIVERY', SK: `D#${deliveryId}` },
+            Key: { PK: pkFor(ws, 'DELIVERY'), SK: `D#${deliveryId}` },
             UpdateExpression: 'SET #status = :next, updatedAt = :now, events = :events',
             ConditionExpression: '#status = :previous',
             ExpressionAttributeNames: { '#status': 'status' },
@@ -683,21 +694,21 @@ async function updateStatus(input) {
         }
       ]
     }));
-    logEvent('DELIVERY_STATUS_UPDATED', { deliveryId, from: previousByNext[next], to: next, actor });
+    logEvent('DELIVERY_STATUS_UPDATED', { ws, deliveryId, from: previousByNext[next], to: next, actor });
   } catch (error) {
     if (error.name === 'TransactionCanceledException' || error.name === 'ConditionalCheckFailedException') {
       return response(409, { message: 'Delivery status changed. Refresh the page.' });
     }
     throw error;
   }
-  return dashboard();
+  return dashboard(ws);
 }
 
-async function cancelDelivery(input) {
+async function cancelDelivery(input, ws = 'demo') {
   const deliveryId = safeId(input.deliveryId);
   if (!deliveryId) return response(400, { message: 'A valid deliveryId is required.' });
 
-  const deliveryResult = await client.send(new GetCommand({ TableName: tableName, Key: { PK: 'DELIVERY', SK: `D#${deliveryId}` } }));
+  const deliveryResult = await client.send(new GetCommand({ TableName: tableName, Key: { PK: pkFor(ws, 'DELIVERY'), SK: `D#${deliveryId}` } }));
   const delivery = deliveryResult.Item;
   if (!delivery) return response(404, { message: 'Delivery record could not be found.' });
   if (!['RESERVED', 'IN_TRANSIT'].includes(delivery.status)) {
@@ -705,8 +716,8 @@ async function cancelDelivery(input) {
   }
 
   const [supplyResult, needResult] = await Promise.all([
-    client.send(new GetCommand({ TableName: tableName, Key: { PK: 'SUPPLY', SK: `S#${safeId(delivery.supplyId)}` } })),
-    client.send(new GetCommand({ TableName: tableName, Key: { PK: 'NEED', SK: `N#${safeId(delivery.needId)}` } }))
+    client.send(new GetCommand({ TableName: tableName, Key: { PK: pkFor(ws, 'SUPPLY'), SK: `S#${safeId(delivery.supplyId)}` } })),
+    client.send(new GetCommand({ TableName: tableName, Key: { PK: pkFor(ws, 'NEED'), SK: `N#${safeId(delivery.needId)}` } }))
   ]);
   const supply = supplyResult.Item, need = needResult.Item;
   if (!supply || !need) return response(404, { message: 'Linked supply or need could not be found.' });
@@ -730,7 +741,7 @@ async function cancelDelivery(input) {
         {
           Update: {
             TableName: tableName,
-            Key: { PK: 'SUPPLY', SK: supply.SK },
+            Key: { PK: pkFor(ws, 'SUPPLY'), SK: supply.SK },
             UpdateExpression: 'SET reserved = :newReserved, #status = :available, updatedAt = :now',
             ConditionExpression: 'attribute_not_exists(reserved) OR reserved = :oldReserved',
             ExpressionAttributeNames: { '#status': 'status' },
@@ -740,7 +751,7 @@ async function cancelDelivery(input) {
         {
           Update: {
             TableName: tableName,
-            Key: { PK: 'NEED', SK: need.SK },
+            Key: { PK: pkFor(ws, 'NEED'), SK: need.SK },
             UpdateExpression: 'SET fulfilled = :newFulfilled, #status = :open, updatedAt = :now',
             ConditionExpression: 'attribute_not_exists(fulfilled) OR fulfilled = :oldFulfilled',
             ExpressionAttributeNames: { '#status': 'status' },
@@ -750,7 +761,7 @@ async function cancelDelivery(input) {
         {
           Update: {
             TableName: tableName,
-            Key: { PK: 'DELIVERY', SK: delivery.SK },
+            Key: { PK: pkFor(ws, 'DELIVERY'), SK: delivery.SK },
             UpdateExpression: 'SET #status = :cancelled, updatedAt = :nowMs, events = :events',
             ConditionExpression: '#status = :expected',
             ExpressionAttributeNames: { '#status': 'status' },
@@ -759,8 +770,8 @@ async function cancelDelivery(input) {
         }
       ]
     }));
-    logEvent('DELIVERY_CANCELLED', { deliveryId, supplyId: delivery.supplyId, needId: delivery.needId, quantity: qty, actor });
-    return dashboard();
+    logEvent('DELIVERY_CANCELLED', { ws, deliveryId, supplyId: delivery.supplyId, needId: delivery.needId, quantity: qty, actor });
+    return dashboard(ws);
   } catch (error) {
     if (error.name === 'TransactionCanceledException') {
       return response(409, { message: 'Record changed while cancelling. Refresh and try again.' });
@@ -775,14 +786,16 @@ export const handler = async event => {
     if (method === 'OPTIONS') return { statusCode: 204, body: '' };
     const path = getPath(event).replace(/\/$/, '') || '/';
     if (method === 'GET' && path.endsWith('/health')) return await health();
-    if (method === 'GET' && path.endsWith('/dashboard')) return await dashboard();
+    if (method === 'GET' && path.endsWith('/dashboard')) return await dashboard(getWorkspace(event));
     if (method === 'POST' && path.endsWith('/interpret')) return await interpretRequest(parseBody(event));
-    if (method === 'POST' && path.endsWith('/plan')) return await planAllocations(parseBody(event));
-    if (method === 'POST' && path.endsWith('/supplies')) return await createSupply(parseBody(event));
-    if (method === 'POST' && path.endsWith('/needs')) return await createNeed(parseBody(event));
-    if (method === 'POST' && path.endsWith('/claim')) return await claim(parseBody(event));
-    if (method === 'POST' && path.endsWith('/status')) return await updateStatus(parseBody(event));
-    if (method === 'POST' && path.endsWith('/cancel')) return await cancelDelivery(parseBody(event));
+    const body = parseBody(event);
+    const ws = getWorkspace(event, body);
+    if (method === 'POST' && path.endsWith('/plan')) return await planAllocations(body, ws);
+    if (method === 'POST' && path.endsWith('/supplies')) return await createSupply(body, ws);
+    if (method === 'POST' && path.endsWith('/needs')) return await createNeed(body, ws);
+    if (method === 'POST' && path.endsWith('/claim')) return await claim(body, ws);
+    if (method === 'POST' && path.endsWith('/status')) return await updateStatus(body, ws);
+    if (method === 'POST' && path.endsWith('/cancel')) return await cancelDelivery(body, ws);
     return response(404, { message: 'Route not found.' });
   } catch (error) {
     logEvent('REQUEST_FAILED', { name: error.name, message: error.message });

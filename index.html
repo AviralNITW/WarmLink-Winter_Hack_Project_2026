@@ -33,7 +33,7 @@
 
       <main id="top" class="main-content">
         <header class="topbar">
-          <div class="breadcrumb"><span data-i18n="workspace">Workspace</span> <span>/</span> <strong id="breadcrumb-current">Overview</strong></div>
+          <div class="breadcrumb"><button class="ws-pill" id="open-ws-modal" type="button" title="Create or switch your persistent workspace"><span data-i18n="workspace">Workspace</span>: <strong id="ws-name-label">demo</strong> ▾</button> <span>/</span> <strong id="breadcrumb-current">Overview</strong></div>
           <div class="top-actions">
             <div class="lang-toggle" role="group" aria-label="Language switcher">
               <button class="lang-btn active" data-lang="en" type="button">EN</button>
@@ -361,6 +361,27 @@
           <div><strong>Synthetic demo data:</strong> All default records are clearly labelled demo data. Quick Paste uses a fast deterministic client-side parser (zero latency, zero hallucination).</div>
         </div>
       </div>
+    </dialog>
+
+    <!-- Workspace Switcher Modal -->
+    <dialog id="ws-dialog" class="modal">
+      <form method="dialog" class="modal-card" id="ws-form">
+        <button class="modal-close" value="cancel" type="submit" formnovalidate aria-label="Close">×</button>
+        <div class="section-kicker">PERSISTENT WORKSPACE · NO SIGNUP WALL</div>
+        <h2>Your WarmLink Workspace</h2>
+        <p class="modal-intro">Enter a unique team or drive code (e.g. <strong>nitw-drive</strong>) to get your own saved DynamoDB board. Reopen this link anytime to see your data.</p>
+        <label>Workspace code (letters, numbers, hyphens)<input id="ws-input" name="workspace" maxlength="28" placeholder="e.g. nitw-drive or demo" required /></label>
+        <div class="ws-share-box">
+          <span class="ws-share-label">Shareable bookmark link:</span>
+          <code id="ws-share-url"></code>
+          <button class="secondary-button small-btn" id="ws-copy-link-btn" type="button">Copy link</button>
+        </div>
+        <div class="form-split" style="margin-top:12px;">
+          <button class="secondary-button" id="ws-demo-btn" type="button">Switch to Demo</button>
+          <button class="primary-button" type="submit">Open Workspace →</button>
+        </div>
+        <div class="privacy-hint">All data in custom workspaces persists in Amazon DynamoDB across reloads and devices.</div>
+      </form>
     </dialog>
 
     <div class="tour-card hidden" id="tour-card" role="dialog" aria-label="Interactive WarmLink tour">

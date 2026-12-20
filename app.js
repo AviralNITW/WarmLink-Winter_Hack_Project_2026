@@ -4,8 +4,17 @@
   const storageKey = "warmlink-demo-v2";
   const langKey = "warmlink-lang";
   const volunteerKey = "warmlink-volunteer";
+  const wsKey = "warmlink-workspace";
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
+
+  function normalizeWs(raw) {
+    const c = String(raw || "").toLowerCase().trim().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 28);
+    return c.length >= 2 ? c : "demo";
+  }
+  const urlWs = new URLSearchParams(window.location.search).get("ws");
+  let currentWorkspace = normalizeWs(urlWs || localStorage.getItem(wsKey) || "demo");
+  if (urlWs) localStorage.setItem(wsKey, currentWorkspace);
 
   const I18N = {
     en: {
@@ -147,11 +156,16 @@
   }
 
   function loadLocal() {
-    try { state = JSON.parse(localStorage.getItem(storageKey)) || sampleData(); }
-    catch { state = sampleData(); }
+    const key = `${storageKey}:${currentWorkspace}`;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      state = saved || (currentWorkspace === "demo" ? sampleData() : { supplies: [], needs: [], deliveries: [], meta: { service: "local-demo", workspace: currentWorkspace } });
+    } catch {
+      state = currentWorkspace === "demo" ? sampleData() : { supplies: [], needs: [], deliveries: [], meta: { service: "local-demo", workspace: currentWorkspace } };
+    }
     persistLocal();
   }
-  function persistLocal() { localStorage.setItem(storageKey, JSON.stringify(state)); }
+  function persistLocal() { localStorage.setItem(`${storageKey}:${currentWorkspace}`, JSON.stringify(state)); }
 
   function setConnection(mode, text) {
     const dot = $("#connection-dot");
@@ -163,10 +177,13 @@
 
   async function apiRaw(path, method = "GET", body) {
     const started = performance.now();
-    const res = await fetch(`${apiBaseUrl}${path}`, {
+    const sep = path.includes("?") ? "&" : "?";
+    const url = `${apiBaseUrl}${path}${sep}ws=${encodeURIComponent(currentWorkspace)}`;
+    const payload = body && typeof body === "object" ? { ...body, workspace: currentWorkspace } : body;
+    const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined
+      body: payload ? JSON.stringify(payload) : undefined
     });
     const latency = Math.round(performance.now() - started);
     const data = await res.json().catch(() => ({}));
@@ -559,6 +576,7 @@
   }
 
   function render() {
+    $("#ws-name-label").textContent = currentWorkspace;
     populateAreaFilter();
     const open = state.needs.filter((n) => openNeed(n) > 0).length;
     const availableBundles = state.supplies.filter((s) => available(s) > 0).length;
@@ -1327,6 +1345,44 @@
   $("#tour-action-btn").addEventListener("click", () => {
     const step = getTourSteps()[tourIndex];
     if (step?.run) step.run();
+  });
+
+  // Workspace switcher
+  function getShareUrl(wsCode) {
+    const u = new URL(window.location.href);
+    if (wsCode === "demo") u.searchParams.delete("ws");
+    else u.searchParams.set("ws", wsCode);
+    return u.toString();
+  }
+  function switchWorkspace(code) {
+    currentWorkspace = normalizeWs(code);
+    localStorage.setItem(wsKey, currentWorkspace);
+    window.history.replaceState({}, "", getShareUrl(currentWorkspace));
+    state = null;
+    $("#ws-name-label").textContent = currentWorkspace;
+    $("#ws-dialog").close();
+    refresh();
+    toast(`Opened workspace: ${currentWorkspace}`);
+  }
+  $("#open-ws-modal").addEventListener("click", () => {
+    $("#ws-input").value = currentWorkspace === "demo" ? "" : currentWorkspace;
+    $("#ws-share-url").textContent = getShareUrl(normalizeWs($("#ws-input").value || currentWorkspace));
+    $("#ws-dialog").showModal();
+  });
+  $("#ws-input").addEventListener("input", () => {
+    const preview = normalizeWs($("#ws-input").value || "demo");
+    $("#ws-share-url").textContent = getShareUrl(preview);
+  });
+  $("#ws-copy-link-btn").addEventListener("click", async () => {
+    const preview = normalizeWs($("#ws-input").value || currentWorkspace);
+    const link = getShareUrl(preview);
+    try { await navigator.clipboard.writeText(link); toast("Workspace link copied!"); }
+    catch { toast(link); }
+  });
+  $("#ws-demo-btn").addEventListener("click", () => switchWorkspace("demo"));
+  $("#ws-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    switchWorkspace($("#ws-input").value || "demo");
   });
 
   // Backdrop click closes dialogs cleanly
