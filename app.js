@@ -11,7 +11,7 @@
     en: {
       seasonLabel: "WINTER RESPONSE", navOverview: "Overview", navPlanner: "AI Planner", navSupplies: "Supply room", navNeeds: "Community needs", navDeliveries: "Deliveries",
       noteTitle: "A little warmth goes far.", noteBody: "Every bundle is one less cold night.", teamSub: "Winter Hacks 2026",
-      workspace: "Workspace", notifTitle: "Recent updates", refresh: "Refresh", howAwsWorks: "How AWS works",
+      workspace: "Workspace", notifTitle: "Recent updates", refresh: "Refresh", takeTour: "30s Tour", howAwsWorks: "How AWS works",
       heroGreeting: "Good evening, team", heroSub: "Turn messy chats into atomic, double-claim-proof winter deliveries.",
       postNeed: "Post a need", listSupply: "List a supply bundle",
       qpKicker: "AI REQUEST INTELLIGENCE · AWS LAMBDA + LIVE LLM",
@@ -50,7 +50,7 @@
     hi: {
       seasonLabel: "शीतकालीन सहायता", navOverview: "सारांश", navPlanner: "AI प्लानर", navSupplies: "सप्लाई रूम", navNeeds: "ज़रूरतें", navDeliveries: "डिलीवरी",
       noteTitle: "थोड़ी गर्माहट, बड़ा सहारा।", noteBody: "हर बंडल किसी की ठंडी रात आसान बनाता है।", teamSub: "विंटर हैक्स 2026",
-      workspace: "वर्कस्पेस", notifTitle: "ताज़ा अपडेट", refresh: "रिफ्रेश", howAwsWorks: "AWS कैसे काम करता है",
+      workspace: "वर्कस्पेस", notifTitle: "ताज़ा अपडेट", refresh: "रिफ्रेश", takeTour: "30s टूर", howAwsWorks: "AWS कैसे काम करता है",
       heroGreeting: "नमस्ते टीम", heroSub: "बिखरे WhatsApp संदेशों से डबल-क्लेम-प्रूफ विंटर डिलीवरी तक।",
       postNeed: "ज़रूरत लिखें", listSupply: "बंडल जोड़ें",
       qpKicker: "AI अनुरोध समझ · AWS LAMBDA + LIVE LLM",
@@ -1106,6 +1106,7 @@
           <div class="briefing-item"><strong>2. Covered by Stock</strong><span>${esc(res.briefing.coveredByStock)}</span></div>
           <div class="briefing-item alert"><strong>3. Still Pending</strong><span>${esc(res.briefing.stillPending)}</span></div>
           <div class="briefing-item alert"><strong>4. Donation Alerts</strong><span>${esc(res.briefing.donationAlerts)}</span></div>
+          ${res.guidance ? `<div class="briefing-item"><strong>5. AI Coordination Tip</strong><span>${esc(res.guidance)}</span></div>` : ""}
         `;
       }
     } catch (err) {
@@ -1208,6 +1209,126 @@
     } catch (error) { $("#need-form-error").textContent = error.message || "Could not post this need."; }
   });
 
+  // Interactive 4-step Guided Tour for new users & judges
+  const tourKey = "warmlink-tour-seen";
+  let tourIndex = -1;
+  const getTourSteps = () => lang === "hi" ? [
+    {
+      target: ".quick-paste-card",
+      title: "1. हिंदी/अंग्रेज़ी अनुरोध AI से समझें",
+      body: "यहाँ कोई भी WhatsApp संदेश पेस्ट करें। AI जानकारी निकालेगा, अधूरी जानकारी पर सवाल पूछेगा और आपसे कन्फ़र्म कराएगा।",
+      actionLabel: "हिंदी उदाहरण भरें",
+      run: () => {
+        currentView = "overview"; render();
+        $("#quick-paste-input").value = "Bhai Old Town mein 18 blankets chahiye, 6 bachche bhi hain, aaj raat tak arrange ho sakta hai?";
+      }
+    },
+    {
+      target: "#planner-workspace",
+      title: "2. AI संकट ब्रीफिंग और प्लानर",
+      body: "सीमित कंबलों को प्राथमिकता के आधार पर बांटें, 4-पॉइंट AI ब्रीफिंग बनाएं और नीचे +20 बंडल सिमुलेट करें।",
+      actionLabel: "AI प्लानर खोलें",
+      run: () => { currentView = "planner"; render(); }
+    },
+    {
+      target: ".match-card",
+      title: "3. डबल-क्लेम सुरक्षा (DynamoDB)",
+      body: "एक साथ 2 वॉलंटियर एक ही बंडल क्लेम करें तो AWS केवल 1 को अनुमति (200) और दूसरे को रोकता (409) है।",
+      actionLabel: "रेस टेस्ट खोलें",
+      run: () => { openAwsModal(); }
+    },
+    {
+      target: "#open-status-modal",
+      title: "4. लाइव AWS सर्वर से जुड़ा है",
+      body: "हर सेव और डिलीवरी अपडेट Amazon API Gateway, Lambda और DynamoDB (ap-south-1) पर लाइव चलता है।",
+      actionLabel: "ओवरव्यू पर जाएं",
+      run: () => { $("#aws-dialog").close(); currentView = "overview"; render(); }
+    }
+  ] : [
+    {
+      target: ".quick-paste-card",
+      title: "1. AI Request Intelligence & Clarifications",
+      body: "Paste a messy Hindi or English chat message. Live AI extracts fields, flags missing info without guessing, and asks clarifications before saving.",
+      actionLabel: "Load Hindi sample",
+      run: () => {
+        currentView = "overview"; render();
+        $("#quick-paste-input").value = "Bhai Old Town mein 18 blankets chahiye, 6 bachche bhi hain, aaj raat tak arrange ho sakta hai?";
+      }
+    },
+    {
+      target: "#planner-workspace",
+      title: "2. AI Crisis Briefing & Impact Simulator",
+      body: "See which need to dispatch first, review deterministic stock allocations, generate an AI Crisis Briefing, and drag the +20 blankets simulator.",
+      actionLabel: "Open AI Planner",
+      run: () => { currentView = "planner"; render(); }
+    },
+    {
+      target: ".match-card",
+      title: "3. Atomic Double-Claim Protection",
+      body: "Claim a bundle with a volunteer name, or run the live Race Test to watch DynamoDB TransactWrite allow 1 request (200) and block the duplicate (409).",
+      actionLabel: "Open Race Test",
+      run: () => { openAwsModal(); }
+    },
+    {
+      target: "#open-status-modal",
+      title: "4. Live Serverless AWS Backend",
+      body: "Everything runs live on API Gateway, AWS Lambda (Node.js 22), DynamoDB, and CloudWatch in ap-south-1.",
+      actionLabel: "Back to Overview",
+      run: () => { $("#aws-dialog").close(); currentView = "overview"; render(); }
+    }
+  ];
+
+  function clearTourHighlight() {
+    $$(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
+  }
+  function renderTourStep() {
+    clearTourHighlight();
+    const steps = getTourSteps();
+    if (tourIndex < 0 || tourIndex >= steps.length) {
+      $("#tour-card").classList.add("hidden");
+      return;
+    }
+    const step = steps[tourIndex];
+    if (tourIndex === 1 && currentView !== "planner") { currentView = "planner"; render(); }
+    if (tourIndex === 0 && currentView !== "overview") { currentView = "overview"; render(); }
+    const targetEl = $(step.target);
+    if (targetEl) {
+      targetEl.classList.add("tour-highlight");
+      targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    $("#tour-step-pill").textContent = lang === "hi" ? `चरण ${tourIndex + 1} / ${steps.length}` : `Step ${tourIndex + 1} of ${steps.length}`;
+    $("#tour-title").textContent = step.title;
+    $("#tour-body").textContent = step.body;
+    $("#tour-action-btn").textContent = step.actionLabel;
+    $("#tour-prev-btn").style.visibility = tourIndex === 0 ? "hidden" : "visible";
+    $("#tour-next-btn").textContent = tourIndex === steps.length - 1 ? (lang === "hi" ? "समाप्त ✓" : "Done ✓") : (lang === "hi" ? "आगे →" : "Next →");
+    $("#tour-card").classList.remove("hidden");
+  }
+  function startTour() {
+    localStorage.setItem(tourKey, "1");
+    tourIndex = 0;
+    renderTourStep();
+  }
+  function closeTour() {
+    localStorage.setItem(tourKey, "1");
+    tourIndex = -1;
+    clearTourHighlight();
+    $("#tour-card").classList.add("hidden");
+  }
+
+  $("#open-tour-btn").addEventListener("click", startTour);
+  $("#tour-close-btn").addEventListener("click", closeTour);
+  $("#tour-prev-btn").addEventListener("click", () => { if (tourIndex > 0) { tourIndex -= 1; renderTourStep(); } });
+  $("#tour-next-btn").addEventListener("click", () => {
+    const steps = getTourSteps();
+    if (tourIndex < steps.length - 1) { tourIndex += 1; renderTourStep(); }
+    else closeTour();
+  });
+  $("#tour-action-btn").addEventListener("click", () => {
+    const step = getTourSteps()[tourIndex];
+    if (step?.run) step.run();
+  });
+
   // Backdrop click closes dialogs cleanly
   $$("dialog.modal").forEach((dlg) => {
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
@@ -1216,4 +1337,7 @@
   applyLanguage();
   if (!apiBaseUrl) { loadLocal(); setConnection("demo", "Sample workspace"); render(); }
   else refresh();
+  if (!localStorage.getItem(tourKey)) {
+    setTimeout(() => { if (tourIndex === -1) startTour(); }, 700);
+  }
 })();
